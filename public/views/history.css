@@ -31,3 +31,12 @@
 .hist button.p{background:transparent;color:var(--brand);border-color:var(--border-strong)}
 .hist .acts{flex-wrap:nowrap}
 @media(max-width:767px){.hist table{min-width:0}.hist th:nth-child(n+4):nth-child(-n+7),.hist td:nth-child(n+4):nth-child(-n+7){display:none}}
+@media(max-width:767px){
+  .hist table{font-size:13px;width:100%}
+  .hist th,.hist td{padding:6px 4px}
+  .hist th[scope=row]{white-space:normal!important}
+  .hist th[scope=row] .muted{display:block}
+  .hist .acts{flex-direction:column;gap:4px}
+  .hist button{min-height:36px;padding:0 8px}
+  .hist .tier{padding:2px 6px}
+}
