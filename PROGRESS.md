@@ -19,3 +19,4 @@ Status: ANTHROPIC_API_KEY not set (Claude features return 503)
 - [14:20] SHIPPED: final regression QA passed (2 agents) after fixes (Welcome Replay, History mobile). Secrets clean, tests 19/19, all endpoints 200. Remaining: add ANTHROPIC_API_KEY (wrangler secret put) to light up plan/after/credit; US expansion proposed post-deadline.
 - [14:31] AI LIVE: key added as Worker secret; all Claude calls on Haiku 5.5 (thinking disabled, effort low — thinking tokens were truncating JSON). verify-ai.sh: plan EN/ES + x-cache hit, after, receipt-check, structured pulse all OK.
 - [14:31 pace] ALL P0 DONE incl. T4. Running: AI browser QA, /code-review. Feature freeze now; only bug fixes from review/QA until 2:42 final deploy.
+- [14:39] FINAL: AI QA fixes (ES toggle, local receipt times, food rule) deployed; code-review fixes deployed; docs/CRITIQUE.md lists 34 items (fixed/mitigated/open). verify-ai.sh all OK.
