@@ -70,7 +70,8 @@ export async function render(el, state) {
   const tidy = (t) => (/[.!?…]$/.test(t.trim()) ? t.trim() : t.slice(0, Math.max(t.lastIndexOf(". ") + 1, 0) || undefined).trim() + (t.lastIndexOf(". ") > 100 ? "" : "…"));
   // Show real headlines + links from Tavily search, not generated summary text (answers had date errors).
   const whatHappened = (n) => {
-    const src = ((n && n.sources) || []).filter((x) => /^https?:/.test(x.url) && dom(x.url) && x.title);
+    const seen = new Set();
+    const src = ((n && n.sources) || []).filter((x) => /^https?:/.test(x.url) && dom(x.url) && x.title && !seen.has(x.title) && seen.add(x.title));
     if (!src.length) return null;
     return h("details", { class: "what" },
       h("summary", {}, "News coverage"),
