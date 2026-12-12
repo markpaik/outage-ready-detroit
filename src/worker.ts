@@ -230,6 +230,31 @@ async function scheduled(env: Env) {
   if (!r || Date.parse(JSON.parse(r).retrieved_at) < now - 86400000 + 60000) await refreshRules(env);
 }
 
+// ---------- Storm history backfill ----------
+const STORM_DATES = ["2026-03-13", "2026-05-18", "2026-07-04", "2026-07-23", "2026-09-03", "2026-09-04"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+async function backfillStorms(env: Env): Promise<any> {
+  const news = ["dteenergy.com", "freep.com", "detroitnews.com", "clickondetroit.com", "wxyz.com", "fox2detroit.com", "wdet.org", "outliermedia.org", "bridgedetroit.com", "michiganpublic.org", "michigan.gov"];
+  const out: Record<string, string> = {};
+  for (const date of STORM_DATES) {
+    if (await env.KV.get(`storm:${date}`)) { out[date] = "exists"; continue; }
+    const [y, m, d] = date.split("-").map(Number);
+    const r = await tSearch(env, `DTE power outage Detroit storm ${MONTHS[m - 1]} ${d}, ${y}`, { include_answer: "basic", include_domains: news });
+    let answer = typeof r?.answer === "string" ? r.answer.trim() : "";
+    if (answer.length > 500) { const cut = answer.slice(0, 500); const i = cut.lastIndexOf(". "); answer = i > 150 ? cut.slice(0, i + 1) : cut.trimEnd() + "…"; }
+    if (r?.error || r?.skipped || !answer) { out[date] = r?.error || r?.skipped || "no_answer"; continue; }
+    const sources = (r.results ?? []).slice(0, 3).map((x: any) => ({ title: String(x.title ?? ""), url: String(x.url ?? "") }));
+    await env.KV.put(`storm:${date}`, JSON.stringify({ date, answer, sources, retrieved_at: new Date().toISOString() }));
+    out[date] = "stored";
+  }
+  return { results: out, used: await getUsed(env), cap: cap(env) };
+}
+async function getStorms(env: Env): Promise<Response> {
+  const o: Record<string, unknown> = {};
+  for (const d of STORM_DATES) { const v = await env.KV.get(`storm:${d}`); if (v) o[d] = JSON.parse(v); }
+  return json(o);
+}
+
 // ---------- Router ----------
 const adminOk = (req: Request, env: Env) => !!env.ADMIN_TOKEN && req.headers.get("x-admin") === env.ADMIN_TOKEN;
 
@@ -248,6 +273,12 @@ async function route(req: Request, env: Env, url: URL): Promise<Response> {
     if (!adminOk(req, env)) return err(401, "unauthorized", "Admin token required.");
     if (!env.TAVILY_API_KEY) throw missing("TAVILY_API_KEY");
     return json(p === "/api/pulse/refresh" ? await refreshPulse(env) : await refreshRules(env));
+  }
+  if (p === "/api/storms" && m === "GET") return getStorms(env);
+  if (p === "/api/storms/backfill" && m === "POST") {
+    if (!adminOk(req, env)) return err(401, "unauthorized", "Admin token required.");
+    if (!env.TAVILY_API_KEY) throw missing("TAVILY_API_KEY");
+    return json(await backfillStorms(env));
   }
   return err(404, "not_found", "Unknown API route");
 }

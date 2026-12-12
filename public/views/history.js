@@ -61,10 +61,30 @@ export async function render(el, state) {
   const missing = rows.length - rl.length - cl.length;
   if (missing) sum += ` (${missing} replay${missing > 1 ? "s" : ""} not available yet.)`;
 
+  let notes = {};
+  try {
+    const r = await fetch("/api/storms", { signal: AbortSignal.timeout(8000) });
+    if (r.ok) { const j = await r.json(); if (j && typeof j === "object") notes = j; }
+  } catch { /* no extra content */ }
+  const dom = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return null; } };
+  const tidy = (t) => (/[.!?…]$/.test(t.trim()) ? t.trim() : t.slice(0, Math.max(t.lastIndexOf(". ") + 1, 0) || undefined).trim() + (t.lastIndexOf(". ") > 100 ? "" : "…"));
+  const whatHappened = (n) => {
+    if (!n || typeof n.answer !== "string" || !n.answer) return null;
+    const links = (n.sources || []).filter((x) => /^https?:/.test(x.url) && dom(x.url)).map((x) =>
+      h("a", { class: "chip", href: x.url, target: "_blank", rel: "noopener", title: x.title || "" }, dom(x.url)));
+    return h("details", { class: "what" },
+      h("summary", {}, "What happened"),
+      h("p", { class: "wlabel" }, "Summary by Tavily from local news (search result, not verified by us)"),
+      h("p", { class: "wtext" }, tidy(n.answer)),
+      links.length ? h("div", { class: "chips" }, h("span", { class: "muted" }, "Sources: "), links) : null,
+      n.retrieved_at ? h("p", { class: "muted wret" }, `retrieved ${fmtDate(String(n.retrieved_at).slice(0, 10))}`) : null);
+  };
+
   const go = (date, hash) => { setState({ replayDate: date }, true); location.hash = hash; };
-  const tbody = h("tbody", {}, rows.map(({ s, a }) => {
+  const tbody = h("tbody", {}, rows.flatMap(({ s, a }) => {
     const src = s.source || "";
-    return h("tr", { class: s.calm ? "calm" : "" },
+    const wh = whatHappened(notes[s.date]);
+    const main = h("tr", { class: s.calm ? "calm" : "" },
       h("th", { scope: "row", style: "text-align:left;font-weight:600;white-space:nowrap" }, fmtDate(s.date), s.calm ? h("span", { class: "muted" }, " (calm day)") : ""),
       h("td", {}, s.customers_out != null ? s.customers_out.toLocaleString("en-US") : "—"),
       h("td", {}, a.ok ? h("span", { class: `tier t${a.tier}` }, `${tGlyph(a.tier)} ${tName(a.tier)}`) : h("span", { class: "muted" }, "Replay not available")),

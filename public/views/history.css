@@ -18,3 +18,10 @@
 .hist .foot{color:var(--text-2);font-size:var(--fs-12,.75rem);margin-top:var(--s-4,16px);max-width:70ch}
 .hist .muted{color:var(--text-2)}
 .hist .err{color:var(--text-2);padding:var(--s-4,16px)}
+.hist tr.note td{padding:0 var(--s-3,12px) var(--s-3,12px)}
+.hist .what summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;color:var(--brand)}
+.hist .what summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.hist .what p{margin:0 0 var(--s-2,8px);max-width:70ch;white-space:normal}
+.hist .wlabel{font-size:var(--fs-12,.75rem);color:var(--text-2);font-weight:600}
+.hist .chips{display:flex;gap:var(--s-2,8px);flex-wrap:wrap;align-items:center;margin-bottom:var(--s-2,8px)}
+.hist a.chip{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--r-pill,999px);text-decoration:none}
