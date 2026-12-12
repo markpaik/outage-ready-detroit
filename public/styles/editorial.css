@@ -88,3 +88,21 @@ details.fold summary{font-family:var(--display);font-size:30px;font-weight:400}
 footer{color:var(--text-3);font-size:12px;border-top:1px solid var(--border);margin-top:48px;padding-top:24px}
 @media(max-width:767px){main{padding:24px 20px}.card{padding:28px 0}body{font-size:17px}h2,.card h2{font-size:26px}}
 @media(min-width:768px){.cards{column-gap:72px}}
+
+/* Type scale, unified. Six sizes, two families, no exceptions:
+   display 64 (risk word) · title 32 (countdown) · heading 24 (section) · body 17 · ui 14 (controls, names' meta) · meta 12 */
+:root{--t-display:clamp(44px,6vw,64px);--t-title:clamp(24px,3vw,32px);--t-head:24px;--t-body:17px;--t-ui:14px;--t-meta:12px}
+body{font-size:var(--t-body);line-height:1.55}
+.head .lbl,.head.t0 .lbl{font-size:var(--t-display);line-height:1;letter-spacing:-.02em}
+.count{font-size:var(--t-title);line-height:1.2;margin-top:10px}
+h2,.card h2,details.fold summary{font-family:var(--display);font-size:var(--t-head)!important;line-height:1.2;font-weight:400;margin:0 0 16px;letter-spacing:0}
+h3,.card h3,.card strong,.card b,.card li b,.card li strong{font-family:var(--serif);font-size:var(--t-body);font-weight:500;letter-spacing:0}
+.card p,.card li,.card li *{font-size:var(--t-body)}
+.head .win,.head .why,.card .small,.card .muted,.small,.muted,label,.chip,.btn,.seg button,input,select,.topbar nav a{font-size:var(--t-ui)!important}
+.src,.badge,.days,footer,.ribbon,.banner,.card li .small,.card li .src{font-size:var(--t-meta)!important}
+.head .win{font-family:var(--serif)!important;font-size:var(--t-body)!important;color:var(--text-2)}
+.logo{font-size:22px}
+.trace text{font-size:11px}
+@media(max-width:767px){:root{--t-head:22px;--t-body:16px}}
+.card.head .count,.head .count{font-family:var(--display)!important;font-style:italic;font-size:var(--t-title)!important;line-height:1.2;color:var(--text)}
+.card .btn.link,.card button.link,.card a.btn,.card .linkbtn,.card button:not(.btn):not(.chip){font-size:var(--t-ui)!important;font-family:var(--ui)!important}
