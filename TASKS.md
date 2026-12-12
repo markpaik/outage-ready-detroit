@@ -4,11 +4,11 @@
 - [x] T1 Data prep (pilot: 3 ZIPs + July 23 replay, then all 29)
 - [x] T2 Risk engine + tests
 - [x] T3 View 1 core
-- [ ] T4 Claude plan
+- [ ] T4 Claude plan — code complete + graceful offline; BLOCKED on ANTHROPIC_API_KEY
 - [x] T5 Tavily pulse + Help nearby
 - [x] T6 Power-out + After
 - [x] T6a Countdown
 - [x] T6b Outage receipt
 - [x] T7 Map
 - [x] T8 History
-- [ ] T9 Ship
+- [x] T9 Ship (a11y via persona battery, DEMO.md, README, secret scan, final deploy)

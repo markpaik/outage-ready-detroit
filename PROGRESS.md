@@ -16,3 +16,4 @@ Status: ANTHROPIC_API_KEY not set (Claude features return 503)
 - [13:54 pace] ON TRACK: ~50 min left. Running: persona battery, Fable review, storm-stories builder. Open: T4 (key), T9 ship. Plan: fix pass from persona+Fable by 2:25, storm stories QA'd by 2:30, freeze 2:35, final deploy 2:40.
 - [14:12 pace] ON TRACK. Persona battery (14 agents) + Fable taste review applied and deployed; regression QA next. Freeze 2:35. T4 still blocked on ANTHROPIC_API_KEY.
 - [14:18 pace] ON TRACK. Regression QA x2 running on live; tree clean; freeze 2:35, final deploy 2:40. US expansion proposed for after deadline. T4 blocked on key.
+- [14:20] SHIPPED: final regression QA passed (2 agents) after fixes (Welcome Replay, History mobile). Secrets clean, tests 19/19, all endpoints 200. Remaining: add ANTHROPIC_API_KEY (wrangler secret put) to light up plan/after/credit; US expansion proposed post-deadline.

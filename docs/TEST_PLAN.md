@@ -29,7 +29,7 @@ Start: `npx wrangler dev --port 8790` (background; stop when done). Browser test
 - Map renders with attribution; ZIP fills change when slider moves; layer switch to Electricity-dependent and Help sites; ZIP click opens panel; list view table sorted, keyboard navigable; hash state updates.
 
 ## F5 History
-- Table lists storms (newest first) + calm days; tier computed (not hard-coded) — change a replay file locally and see it change; summary line numbers match table rows; "Replay in My address" routes and sets replay.
+- Table lists storms (newest first) + calm days; tier computed (not hard-coded) — change a replay file locally and see it change; summary line numbers match table rows; "Replay" routes and sets replay.
 
 ## Global
 - Banner on every view; footer attribution; dark/light toggle persists; 375 px no horizontal scroll; no console errors; `grep -ri "sk-ant\|tvly-" public/` empty; keyboard focus ring visible.
