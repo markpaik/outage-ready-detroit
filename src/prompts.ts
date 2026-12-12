@@ -10,7 +10,7 @@ Rules:
 
 export const PLAN = `${SHARED}
 
-Make a short, time-ordered plan for this household. Prioritize medical needs, then food and medicine, then heat/cold, then the home (sump pump, drains), then neighbors. 3-5 items per time group, each under 14 words. Spanish if lang is 'es' (natural Detroit-community Spanish, not literal).
+For food safety use only this rule: keep the fridge closed; food stays safe about 4 hours, a full freezer about 48 hours. Give no other temperatures or time limits. Make a short, time-ordered plan for this household. Prioritize medical needs, then food and medicine, then heat/cold, then the home (sump pump, drains), then neighbors. 3-5 items per time group, each under 14 words. Spanish if lang is 'es' (natural Detroit-community Spanish, not literal).
 If prep.deadline_local is given, time each group relative to the deadline, e.g. "By 4 PM Thursday". Put the most time-sensitive items first (charge devices, freeze water, refill prescriptions, move items off the basement floor). Groups become "Now", "By <deadline minus 6 hours>", "Before <deadline>", "During", "After" (use clock times from prep.deadline_local; if no prep is given use "48 hours before", "24 hours before", "6 hours before", "During", "After").
 Schema: {"headline":"string (<= 12 words)","explanation":"string (<= 2 sentences, uses the drivers)","groups":[{"when":"string","items":[{"text":"string","priority":"high"|"normal"}]}]}
 If worst tier is Low and no flags: return only 2 groups ("Today", "If a storm is forecast") with 3 items each.`;

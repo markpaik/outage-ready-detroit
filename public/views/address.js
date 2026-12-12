@@ -151,10 +151,10 @@ function paintRisk() {
 
 // ---- plan
 const hash = s => { let x = 2166136261; for (const c of s) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return (x >>> 0).toString(36); };
-function buildPlan() {
+function buildPlan(auto) {
   const r = C.result, st = C.st, out = h("div", { "aria-live": "polite" });
   const ctx = `${st.zip}|${st.replayDate}|${lang}`, last = ls("plan:last", null);
-  const langSeg = h("div", { class: "seg", role: "group", "aria-label": "Plan language" }, ...["en", "es"].map(l => h("button", { type: "button", "aria-pressed": String(lang === l), onclick: () => { lang = l; localStorage.setItem("lang", JSON.stringify(l)); buildPlan(); if (C.plan) make(); } }, l === "en" ? "English" : "Español")));
+  const langSeg = h("div", { class: "seg", role: "group", "aria-label": "Plan language" }, ...["en", "es"].map(l => h("button", { type: "button", "aria-pressed": String(lang === l), onclick: () => { const had = !!C.plan; lang = l; localStorage.setItem("lang", JSON.stringify(l)); buildPlan(had); } }, l === "en" ? "English" : "Español")));
   const btn = h("button", { class: "btn primary", type: "button", onclick: () => make() }, "Make my plan");
   async function make() {
     if (!/^\d{5}$/.test(st.zip || "")) { out.replaceChildren(h("div", { class: "note" }, "Enter a Detroit address or ZIP first.")); return; }
@@ -181,6 +181,7 @@ function buildPlan() {
     h("div", { class: "row" }, QS.map(([k, l]) => chip(l, answers[k], v => { answers[k] = v; localStorage.setItem("answers", JSON.stringify(answers)); }))),
     h("div", { class: "row", style: "margin-top:12px" }, btn, langSeg), h("p", { class: "small", lang: "es" }, "Español: el plan escrito por la IA estará en español."), out, h("p", { class: "small" }, "Plans are written by AI from the risk above. Not official guidance.")));
   if (last && last.ctx === ctx) { C.plan = last.plan; showPlan(); } else { C.plan = null; if (offlinePlan) out.replaceChildren(offlineNode()); }
+  if (auto && !C.plan) make();
   C.prog();
 }
 

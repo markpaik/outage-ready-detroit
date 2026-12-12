@@ -186,6 +186,9 @@ async function receiptCheck(req: Request, env: Env): Promise<Response> {
   if (!env.ANTHROPIC_API_KEY) throw missing("ANTHROPIC_API_KEY");
   const body = await readBody(req);
   const rules = await getRules(env);
+  // Send Detroit local times so the explanation and drafted inquiry never show UTC.
+  const loc = (v: any) => { const d = new Date(v); return isNaN(+d) ? v : d.toLocaleString("en-US", { timeZone: "America/Detroit", dateStyle: "medium", timeStyle: "short" }); };
+  if (Array.isArray(body.receipts)) body.receipts = body.receipts.slice(0, 50).map((r: any) => ({ start: loc(r?.start), end: loc(r?.end), hours: r?.hours, time_zone: "America/Detroit (Eastern)" }));
   const out = await claudeJSON(env, env.MODEL, RECEIPT, JSON.stringify({ ...body, rules: rules ?? "RULES NOT LOADED", ag_form_url: rules?.ag_form_url ?? null, today: today() }), 2500);
   return json(out);
 }

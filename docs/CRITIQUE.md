@@ -46,3 +46,12 @@ Sources: code review, 14-agent persona battery, Fable design review, Sonnet regr
 | 27 | Exact geocoded coordinates were stored in localStorage and sessionStorage keys. | Fixed: rounded to about 1 km; NWS cache keyed by grid. |
 | 28 | Off-topic and social-media items in "Local news." | Fixed: Detroit and trusted-domain filters; Claude structuring now live. |
 | 29 | The Anthropic key was pasted into chat. | Open: rotate it after the event (it is stored only in git-ignored `.dev.vars`, `~/.secrets/.env`, and Worker secrets). |
+
+## Found by the AI-features QA (after the key was added)
+| # | Critique | Status |
+|---|---|---|
+| 30 | Clicking Español blanked the plan: the old card's `make()` wrote into a detached element. | Fixed: language switch regenerates the plan in the new card (browser-verified). |
+| 31 | Check my credit and its drafted inquiry quoted outage times in UTC ("10:00 AM UTC" for 6 AM local). | Fixed: Worker converts receipts to Detroit local time before calling Claude. |
+| 32 | The plan invented a food rule ("40°F for two hours") that conflicts with the app's 4-hour line. | Fixed: PLAN prompt now allows only the app's food-safety rule. |
+| 33 | Credit sources show domain only, so three michigan.gov links look identical. | Open: show page titles. |
+| 34 | English and Spanish group labels name the deadline differently ("By Thursday 12 AM" vs "Antes de las 12 AM del viernes"). | Open: pass pre-formatted group times from the client. |
