@@ -1,0 +1,110 @@
+[
+ {
+  "name": "Adams Butzel Complex",
+  "address": "10500 LYNDON ST, DETROIT, MI, 48238",
+  "lat": 42.395200555776,
+  "lon": -83.163917064631,
+  "type": "rec_center",
+  "source_url": "https://detroitmi.gov/node/107466",
+  "note": "Hours vary — call before you go"
+ },
+ {
+  "name": "Northwest Activities Center",
+  "address": "18100 MEYERS RD, DETROIT, MI, 48235",
+  "lat": 42.422231037578,
+  "lon": -83.170286843288,
+  "type": "rec_center",
+  "source_url": "https://detroitmi.gov/node/107466",
+  "note": "Hours vary — call before you go"
+ },
+ {
+  "name": "Heilmann Recreation Center",
+  "address": "19601 CRUSADE ST, DETROIT, MI, 48205",
+  "lat": 42.44007898251,
+  "lon": -82.960866422664,
+  "type": "rec_center",
+  "source_url": "https://detroitmi.gov/node/107466",
+  "note": "Hours vary — call before you go"
+ },
+ {
+  "name": "Helen Moore Recreation Center",
+  "address": "11825 DEXTER AVE, DETROIT, MI, 48206",
+  "lat": 42.380427163376,
+  "lon": -83.124684441332,
+  "type": "rec_center",
+  "source_url": "https://detroitmi.gov/node/107466",
+  "note": "Hours vary — call before you go"
+ },
+ {
+  "name": "Crowell Recreation Center",
+  "address": "16630 LAHSER RD, DETROIT, MI, 48219",
+  "lat": 42.41083735085,
+  "lon": -83.2572053876,
+  "type": "rec_center",
+  "source_url": "https://detroitmi.gov/node/107466",
+  "note": "Hours vary — call before you go"
+ },
+ {
+  "name": "Community Center at A.B. Ford Park",
+  "address": "100 LENOX ST, DETROIT, MI, 48215",
+  "lat": 42.357574515403,
+  "lon": -82.942850914214,
+  "type": "resilience_hub",
+  "source_url": "https://detroitmi.gov/government/mayors-office/office-sustainability/resilience-and-adaptation/resilience-hubs-detroit",
+  "note": "Hours vary — call before you go"
+ },
+ {
+  "name": "Williams Recreation Center",
+  "address": "8431 ROSA PARKS BLVD, DETROIT, MI, 48206",
+  "lat": 42.371085677495,
+  "lon": -83.095884640493,
+  "type": "rec_center",
+  "source_url": "https://detroitmi.gov/node/107466",
+  "note": "Hours vary — call before you go"
+ },
+ {
+  "name": "Kemeny Recreation Center",
+  "address": "2260 S FORT ST, DETROIT, MI, 48217",
+  "lat": 42.273490893565,
+  "lon": -83.15799854661,
+  "type": "rec_center",
+  "source_url": "https://detroitmi.gov/node/107466",
+  "note": "Hours vary — call before you go"
+ },
+ {
+  "name": "Lasky Recreation Center",
+  "address": "13200 FENELON ST, DETROIT, MI, 48212",
+  "lat": 42.414050932228,
+  "lon": -83.052597923676,
+  "type": "rec_center",
+  "source_url": "https://detroitmi.gov/node/107466",
+  "note": "Hours vary — call before you go"
+ },
+ {
+  "name": "Patton Recreation Center",
+  "address": "2301 WOODMERE ST, DETROIT, MI, 48209",
+  "lat": 42.308948098907,
+  "lon": -83.137092834716,
+  "type": "rec_center",
+  "source_url": "https://detroitmi.gov/node/107466",
+  "note": "Hours vary — call before you go"
+ },
+ {
+  "name": "Eastside Community Network at The Stoudamire",
+  "address": "4401 CONNER ST, DETROIT, MI, 48215",
+  "lat": 42.385975436086,
+  "lon": -82.969729730789,
+  "type": "resilience_hub",
+  "source_url": "https://detroitmi.gov/government/mayors-office/office-sustainability/resilience-and-adaptation/resilience-hubs-detroit",
+  "note": "Hours vary — call before you go"
+ },
+ {
+  "name": "Detroit Public Library (branch list)",
+  "address": "Citywide, see branch list",
+  "lat": 42.3589,
+  "lon": -83.0689,
+  "type": "library",
+  "source_url": "https://detroitpubliclibrary.org/locations",
+  "note": "Hours vary — call before you go"
+ }
+]

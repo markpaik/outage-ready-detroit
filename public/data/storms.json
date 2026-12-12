@@ -1,0 +1,50 @@
+[
+ {
+  "date": "2026-03-13",
+  "customers_out": 164000,
+  "source": "https://www.michigan.gov/mpsc/consumer/electricity/customer-outage-history"
+ },
+ {
+  "date": "2026-05-18",
+  "customers_out": 50000,
+  "source": "https://www.michigan.gov/mpsc/consumer/electricity/customer-outage-history"
+ },
+ {
+  "date": "2026-07-04",
+  "customers_out": 387000,
+  "source": "https://www.michigan.gov/mpsc/consumer/electricity/customer-outage-history"
+ },
+ {
+  "date": "2026-07-23",
+  "customers_out": 492000,
+  "source": "https://www.michigan.gov/mpsc/consumer/electricity/customer-outage-history"
+ },
+ {
+  "date": "2026-09-03",
+  "customers_out": 107000,
+  "source": "https://www.michigan.gov/mpsc/consumer/electricity/customer-outage-history"
+ },
+ {
+  "date": "2026-09-04",
+  "customers_out": 238000,
+  "source": "https://www.michigan.gov/mpsc/consumer/electricity/customer-outage-history"
+ },
+ {
+  "date": "2026-09-27",
+  "customers_out": null,
+  "source": "Calm-day control (replay verified)",
+  "calm": true
+ },
+ {
+  "date": "2026-10-24",
+  "customers_out": null,
+  "source": "Calm-day control (replay verified)",
+  "calm": true
+ },
+ {
+  "date": "2026-10-28",
+  "customers_out": null,
+  "source": "Calm-day control (replay verified)",
+  "calm": true
+ }
+]

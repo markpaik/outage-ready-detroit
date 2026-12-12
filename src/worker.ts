@@ -72,6 +72,7 @@ const tSearch = (env: Env, query: string, o: Record<string, unknown> = {}) =>
 // ---------- Geocode (T3) ----------
 async function geocode(env: Env, q: string): Promise<Response> {
   if (!q || q.length > 200) return err(400, "bad_request", "Enter a street address or ZIP.");
+  if (/^\s*\d{5}\s*$/.test(q)) return err(400, "zip_only", "Looks like a ZIP code. Look it up in /data/zips.json instead.");
   const u = "https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress?benchmark=Public_AR_Current&vintage=Current_Current&format=json&address=" + encodeURIComponent(q);
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), 12000);
@@ -98,7 +99,9 @@ async function geocode(env: Env, q: string): Promise<Response> {
 async function nws(env: Env, path: string): Promise<Response> {
   if (!/^\/(points|gridpoints|alerts)\//.test(path) || path.includes("..") || path.includes("//") || path.includes("\\"))
     return err(400, "bad_path", "Path must start with /points/, /gridpoints/, or /alerts/.");
-  const r = await fetch("https://api.weather.gov" + path, { headers: { "user-agent": UA(env), accept: "application/geo+json" } });
+  let r: Response;
+  try { r = await fetch("https://api.weather.gov" + path, { headers: { "user-agent": UA(env), accept: "application/geo+json" }, signal: AbortSignal.timeout(15000) }); }
+  catch { return err(504, "nws_timeout", "The Weather Service did not respond. Try again."); }
   return new Response(r.body, { status: r.status, headers: { "content-type": r.headers.get("content-type") || "application/json" } });
 }
 
@@ -109,7 +112,13 @@ async function sha256(s: string) {
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 async function readBody(req: Request): Promise<any> {
-  try { return await req.json(); } catch { throw new HttpErr(400, "bad_request", "Request body must be JSON."); }
+  const t = await req.text();
+  if (t.length > 8000) throw new HttpErr(413, "too_large", "Request body is too large.");
+  let b: any;
+  try { b = JSON.parse(t); } catch { throw new HttpErr(400, "bad_request", "Request body must be JSON."); }
+  if (!b || typeof b !== "object" || Array.isArray(b) || typeof b.zip !== "string" || !/^\d{5}$/.test(b.zip))
+    throw new HttpErr(400, "bad_request", "Body must be a JSON object with a 5-digit zip.");
+  return b;
 }
 async function plan(req: Request, env: Env): Promise<Response> {
   if (!env.ANTHROPIC_API_KEY) throw missing("ANTHROPIC_API_KEY");
@@ -119,7 +128,7 @@ async function plan(req: Request, env: Env): Promise<Response> {
   if (hit) return new Response(hit, { headers: { "content-type": "application/json", "x-cache": "hit", "x-plan-hash": hash } });
   const out = await claudeJSON(env, env.MODEL, PLAN, JSON.stringify(body), 900);
   const text = JSON.stringify(out);
-  await env.KV.put(`plan:${hash}`, text, { expirationTtl: 21600 });
+  try { await env.KV.put(`plan:${hash}`, text, { expirationTtl: 21600 }); } catch { /* KV write limit: still return the plan */ }
   return new Response(text, { headers: { "content-type": "application/json", "x-cache": "miss", "x-plan-hash": hash } });
 }
 
