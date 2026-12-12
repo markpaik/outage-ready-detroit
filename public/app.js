@@ -66,4 +66,15 @@ $("#theme").addEventListener("click", () => {
 addEventListener("hashchange", route);
 const off = () => ($("#offline").hidden = navigator.onLine);
 addEventListener("online", off); addEventListener("offline", off); off();
+// Deep links for demo scenarios: /?replay=2026-03-13&zip=48205#/address  (replay=live exits replay)
+{
+  const q = new URLSearchParams(location.search);
+  const patch = {};
+  if (q.has("replay")) patch.replayDate = /^\d{4}-\d{2}-\d{2}$/.test(q.get("replay")) ? q.get("replay") : null;
+  if (/^\d{5}$/.test(q.get("zip") || "")) {
+    const z = (await getJSON("/data/zips.json", [])).find(x => x.zip === q.get("zip"));
+    if (z) Object.assign(patch, { zip: z.zip, lat: z.lat, lon: z.lon });
+  }
+  if (Object.keys(patch).length) { setState(patch, true); history.replaceState(null, "", location.pathname + location.hash); }
+}
 applyTheme(); route();
