@@ -2,7 +2,7 @@
 
 Type a Detroit address and get what your household needs for the next storm. **Before:** a countdown, 72-hour outage risk, basement-flood and heat/cold flags, and a personal checklist. **During:** your plugged-in phone or laptop becomes your outage meter. **After:** your outage receipt, checked against today's MPSC/DTE credit rules. Built for the Claude Community × Tavily Build Day, Detroit (Track 3, "Ready for Anything").
 
-**Live:** (pending)
+**Live:** https://outage-ready-detroit.markhpaik.workers.dev
 
 > Unofficial tool. Not a utility or government warning. Check weather.gov and DTE for official updates.
 

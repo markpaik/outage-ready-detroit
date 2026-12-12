@@ -30,21 +30,24 @@
   "source": "https://www.michigan.gov/mpsc/consumer/electricity/customer-outage-history"
  },
  {
-  "date": "2026-09-27",
+  "date": "2026-01-29",
   "customers_out": null,
-  "source": "Calm-day control (replay verified)",
-  "calm": true
+  "source": "docs/BACKTEST.md",
+  "calm": true,
+  "note": "winter, gusts ~25 mph"
  },
  {
-  "date": "2026-10-24",
+  "date": "2026-02-08",
   "customers_out": null,
-  "source": "Calm-day control (replay verified)",
-  "calm": true
+  "source": "docs/BACKTEST.md",
+  "calm": true,
+  "note": "breezy hard negative, gusts ~37 mph"
  },
  {
-  "date": "2026-10-28",
+  "date": "2026-08-08",
   "customers_out": null,
-  "source": "Calm-day control (replay verified)",
-  "calm": true
+  "source": "docs/BACKTEST.md",
+  "calm": true,
+  "note": "summer, gusts ~24 mph"
  }
 ]

@@ -1,0 +1,89 @@
+import { setState } from "/app.js";
+import * as Score from "/lib/score.js";
+import { loadReplay } from "/lib/nws.js";
+
+const GLYPH = ["●", "▲", "◆", "■"];
+const NAMES = ["Low", "Elevated", "High", "Severe"];
+const tName = (t) => Score.TIERS?.[t]?.name || NAMES[t];
+const tGlyph = (t) => Score.TIERS?.[t]?.glyph || GLYPH[t];
+
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return e;
+}
+function loadCss() {
+  if (!document.querySelector("link[data-hv]")) document.head.append(h("link", { rel: "stylesheet", href: "/views/history.css", "data-hv": "1" }));
+}
+const fmtDate = (d) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" }).format(new Date(`${d}T12:00:00Z`));
+const leadLabel = (l) => (!l ? "—" : /hind/i.test(l) ? "Hindcast" : /^1/.test(l) ? "1-day forecast" : `${l} forecast`);
+const num = (v, d = 0) => (v == null || !isFinite(v) ? null : v.toFixed(d));
+
+async function analyze(date) {
+  try {
+    const rp = await loadReplay(date);
+    const hrs = rp.hours || [];
+    const r = Score.scoreReplay ? Score.scoreReplay(rp) : Score.scoreHours(hrs, [], new Date(hrs[0].time));
+    const gusts = hrs.map((x) => x.gust_mph).filter((v) => v != null);
+    const rain = hrs.reduce((s, x) => s + (x.precip_in || 0), 0);
+    return { ok: true, tier: r.worst.tier, gust: gusts.length ? Math.max(...gusts) : null, rain, lead: rp.lead };
+  } catch (e) { return { ok: false }; }
+}
+
+export async function render(el, state) {
+  loadCss();
+  const root = h("div", { class: "hist" }, h("h1", {}, "Past storms"), h("p", { class: "muted", role: "status" }, "Loading storm history…"));
+  el.replaceChildren(root);
+  let storms = [];
+  try {
+    const r = await fetch("/data/storms.json", { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error(r.status);
+    storms = await r.json();
+  } catch {
+    root.replaceChildren(h("h1", {}, "Past storms"), h("p", { class: "err" }, "Storm history isn't available yet. Reload to retry."));
+    return;
+  }
+  storms = [...storms].sort((a, b) => b.date.localeCompare(a.date));
+  const rows = await Promise.all(storms.map(async (s) => ({ s, a: await analyze(s.date) })));
+  const real = rows.filter((x) => !x.s.calm), calm = rows.filter((x) => x.s.calm);
+  const rl = real.filter((x) => x.a.ok), cl = calm.filter((x) => x.a.ok);
+  const flagged = rl.filter((x) => x.a.tier >= 2).length;
+  const stayedLow = cl.filter((x) => x.a.tier === 0).length;
+  let sum = `Flagged High or Severe before ${flagged} of ${rl.length} storms`;
+  if (cl.length || calm.length) sum += `; stayed Low on ${stayedLow} of ${cl.length} calm days`;
+  sum += ".";
+  const missing = rows.length - rl.length - cl.length;
+  if (missing) sum += ` (${missing} replay${missing > 1 ? "s" : ""} not available yet.)`;
+
+  const go = (date, hash) => { setState({ replayDate: date }, true); location.hash = hash; };
+  const tbody = h("tbody", {}, rows.map(({ s, a }) => {
+    const src = s.source || "";
+    return h("tr", { class: s.calm ? "calm" : "" },
+      h("th", { scope: "row", style: "text-align:left;font-weight:600;white-space:nowrap" }, fmtDate(s.date), s.calm ? h("span", { class: "muted" }, " (calm day)") : ""),
+      h("td", {}, s.customers_out != null ? s.customers_out.toLocaleString("en-US") : "—"),
+      h("td", {}, a.ok ? h("span", { class: `tier t${a.tier}` }, `${tGlyph(a.tier)} ${tName(a.tier)}`) : h("span", { class: "muted" }, "Replay not available")),
+      h("td", {}, a.ok ? (num(a.gust) != null ? `${num(a.gust)} mph` : "—") : "—"),
+      h("td", {}, a.ok ? `${num(a.rain, 1)} in` : "—"),
+      h("td", {}, a.ok ? leadLabel(a.lead) : "—"),
+      h("td", {}, /^https?:/.test(src) ? h("a", { href: src, target: "_blank", rel: "noopener" }, "Source") : (src || "—")),
+      h("td", {}, a.ok ? h("div", { class: "acts" },
+        h("button", { class: "p", type: "button", "aria-label": `Replay ${fmtDate(s.date)} in My address`, onclick: () => go(s.date, "#/address") }, "Replay in My address"),
+        h("button", { type: "button", "aria-label": `Show ${fmtDate(s.date)} on map`, onclick: () => go(s.date, "#/map") }, "Show on map")) : ""));
+  }));
+  const table = h("table", {},
+    h("caption", { style: "position:absolute;left:-9999px" }, "Past storms and what the app would have shown"),
+    h("thead", {}, h("tr", {}, ["Date", "Customers out", "What the app would have shown", "Peak gust", "Rain total", "Lead", "Source", ""].map((c) => h("th", { scope: "col" }, c)))),
+    tbody);
+  root.replaceChildren(
+    h("h1", {}, "Past storms"),
+    h("p", { class: "summary" }, sum),
+    h("div", { class: "wrap" }, table),
+    h("p", { class: "foot" }, "Outage counts are DTE initial reports to the MPSC. Weather from Open-Meteo at Detroit Metro Airport. History is city-wide, not neighborhood-level.")
+  );
+}

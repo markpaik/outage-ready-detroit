@@ -3,13 +3,24 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Outage Ready Detroit</title>
+<meta name="description" content="Before: a countdown. During: your phone is your meter. After: your receipt.">
 <link rel="stylesheet" href="/styles/tokens.css"><link rel="stylesheet" href="/styles/app.css">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<header class="topbar"><a class="logo" href="#/address">Outage Ready</a>
-<nav class="nav" aria-label="Views"><a href="#/address">My address</a><a href="#/map">Map</a><a href="#/history">History</a></nav></header>
+<a class="skip" href="#view">Skip to content</a>
+<header class="topbar">
+  <a class="logo" href="#/address"><span aria-hidden="true">⚡</span> Outage Ready</a>
+  <nav class="nav top-nav" aria-label="Views"><a href="#/address" data-r="address">My address</a><a href="#/map" data-r="map">Map</a><a href="#/history" data-r="history">History</a></nav>
+  <div class="tools"><div class="seg" id="mode" role="group" aria-label="Data mode"><button type="button" data-m="live">Live</button><button type="button" data-m="replay">Replay</button></div>
+  <select id="storms" aria-label="Replay storm" hidden></select>
+  <button type="button" id="theme" class="icon" aria-label="Toggle light/dark theme">◐</button></div>
+</header>
 <div class="banner" role="note">Unofficial tool. Not a utility or government warning. Check weather.gov and DTE for official updates.</div>
-<main id="view"></main>
+<div id="offline" class="banner warn" hidden>You're offline — showing your last saved plan.</div>
+<div id="ribbon" class="ribbon" hidden></div>
+<main id="view" tabindex="-1"><p class="pad">Loading…</p></main>
 <footer class="attrib">Forecasts: National Weather Service · Map: OpenFreeMap, © OpenStreetMap contributors · Replay weather: Open-Meteo.com · Data: HHS emPOWER, MPSC, US Census · Live updates: Tavily · Plans: Claude.</footer>
+<nav class="nav tabbar" aria-label="Views (mobile)"><a href="#/address" data-r="address"><span aria-hidden="true">⌂</span>My address</a><a href="#/map" data-r="map"><span aria-hidden="true">◎</span>Map</a><a href="#/history" data-r="history"><span aria-hidden="true">↺</span>History</a></nav>
 <script type="module" src="/app.js"></script>
 </body></html>

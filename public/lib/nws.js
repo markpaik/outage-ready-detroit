@@ -96,9 +96,12 @@ async function fetchJson(url, ms = 10000) {
 }
 
 // Try api.weather.gov directly, fall back to the Worker proxy.
+let directFailed = false; // after one CORS/network failure, go straight to the proxy
 async function nwsGet(path) {
+  if (directFailed) return fetchJson(`/api/nws?path=${encodeURIComponent(path)}`, 15000);
   try { return await fetchJson(API + path); }
   catch (e1) {
+    directFailed = true;
     try { return await fetchJson(`/api/nws?path=${encodeURIComponent(path)}`); }
     catch (e2) { throw new Error(`NWS request failed for ${path}: ${e1.message}; proxy: ${e2.message}`); }
   }
