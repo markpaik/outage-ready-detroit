@@ -21,3 +21,4 @@ Status: ANTHROPIC_API_KEY not set (Claude features return 503)
 - [14:31 pace] ALL P0 DONE incl. T4. Running: AI browser QA, /code-review. Feature freeze now; only bug fixes from review/QA until 2:42 final deploy.
 - [14:39] FINAL: AI QA fixes (ES toggle, local receipt times, food rule) deployed; code-review fixes deployed; docs/CRITIQUE.md lists 34 items (fixed/mitigated/open). verify-ai.sh all OK.
 - [14:51 pace] Logo + favicon (Fable), elegance type pass, ordinal ramp, 72-h forecast trace shipped and live. Explainer covers Claude + Tavily. Stopping new work.
+- [14:56 pace] Deadline: editorial serif redesign live; health OK; work frozen for demo. Next (post-demo, branch): article thumbnails, map snippets, mobile chart label overlap.
