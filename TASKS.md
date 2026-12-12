@@ -4,7 +4,7 @@
 - [x] T1 Data prep (pilot: 3 ZIPs + July 23 replay, then all 29)
 - [x] T2 Risk engine + tests
 - [x] T3 View 1 core
-- [ ] T4 Claude plan — code complete + graceful offline; BLOCKED on ANTHROPIC_API_KEY
+- [x] T4 Claude plan (Haiku 5.5; verified live EN, ES, cache hit)
 - [x] T5 Tavily pulse + Help nearby
 - [x] T6 Power-out + After
 - [x] T6a Countdown

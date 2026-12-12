@@ -17,3 +17,4 @@ Status: ANTHROPIC_API_KEY not set (Claude features return 503)
 - [14:12 pace] ON TRACK. Persona battery (14 agents) + Fable taste review applied and deployed; regression QA next. Freeze 2:35. T4 still blocked on ANTHROPIC_API_KEY.
 - [14:18 pace] ON TRACK. Regression QA x2 running on live; tree clean; freeze 2:35, final deploy 2:40. US expansion proposed for after deadline. T4 blocked on key.
 - [14:20] SHIPPED: final regression QA passed (2 agents) after fixes (Welcome Replay, History mobile). Secrets clean, tests 19/19, all endpoints 200. Remaining: add ANTHROPIC_API_KEY (wrangler secret put) to light up plan/after/credit; US expansion proposed post-deadline.
+- [14:31] AI LIVE: key added as Worker secret; all Claude calls on Haiku 5.5 (thinking disabled, effort low — thinking tokens were truncating JSON). verify-ai.sh: plan EN/ES + x-cache hit, after, receipt-check, structured pulse all OK.
