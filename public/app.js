@@ -10,7 +10,7 @@ export const getState = () => S;
 export function setState(patch, quiet) {
   const re = ("replayDate" in patch && patch.replayDate !== S.replayDate) || ["lat", "lon", "zip"].some(k => k in patch && patch[k] !== S[k]);
   Object.assign(S, patch);
-  localStorage.setItem(KEY, JSON.stringify({ zip: S.zip, lat: S.lat, lon: S.lon }));
+  localStorage.setItem(KEY, JSON.stringify({ zip: S.zip, lat: S.lat == null ? null : Math.round(S.lat * 100) / 100, lon: S.lon == null ? null : Math.round(S.lon * 100) / 100, replayDate: S.replayDate }));
   if ("theme" in patch) { patch.theme ? localStorage.setItem("theme", patch.theme) : localStorage.removeItem("theme"); applyTheme(); }
   chrome();
   if (re && !quiet) route();

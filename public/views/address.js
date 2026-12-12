@@ -38,8 +38,8 @@ export async function render(el, st) {
       if (/^\d{5}$/.test(q)) { const z = zips.find(x => x.zip === q); if (!z) throw new Error("That ZIP isn't in our Detroit data yet. Try a street address."); loc = { lat: z.lat, lon: z.lon, zip: z.zip }; }
       else loc = await api("/api/geocode?q=" + encodeURIComponent(q), { timeout: 15000 });
       msg.textContent = "Showing " + (loc.matched || loc.zip || q);
-      setState({ lat: loc.lat, lon: loc.lon, zip: loc.zip || null }, true); C.st = st; load(++tok);
-    } catch (err) { msg.textContent = err.message; }
+      setState({ lat: loc.lat, lon: loc.lon, zip: loc.zip || null }, true); C.st = st; load(++tok); buildHelp();
+    } catch (err) { msg.textContent = err.message; ++tok; cards.strip.replaceChildren(); cards.plan.replaceChildren(); cards.head.replaceChildren(); }
   });
   buildStatic(my);
   load(my);
@@ -52,7 +52,7 @@ function locate() {
   navigator.geolocation.getCurrentPosition(p => {
     const { latitude: lat, longitude: lon } = p.coords;
     const z = (zips || []).map(z => [haversine(lat, lon, z.lat, z.lon), z]).sort((a, b) => a[0] - b[0])[0];
-    msg.textContent = "Using your location"; setState({ lat, lon, zip: z ? z[1].zip : null }, true); load(++tok);
+    msg.textContent = "Using your location"; setState({ lat, lon, zip: z ? z[1].zip : null }, true); load(++tok); buildHelp();
   }, () => { msg.textContent = "Couldn't get your location. Type an address or ZIP."; }, { timeout: 10000 });
 }
 
@@ -125,8 +125,10 @@ function paintRisk() {
       pop.replaceChildren(h("div", null, h("strong", null, fmtWindow(b.start, b.end)), " ", tierBadge(b.tier), h("p", null, b.drivers.join(" · ") || "No storm drivers in this block."), num && h("p", { class: "muted" }, num)));
     });
     btn.addEventListener("keydown", e => {
-      const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!k) return;
-      e.preventDefault(); const bs = strip.querySelectorAll("button"); bs[Math.min(11, Math.max(0, i + k))].focus();
+      const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key], bs = strip.querySelectorAll("button");
+      if (e.key === "Home" || e.key === "End") { e.preventDefault(); bs[e.key === "Home" ? 0 : bs.length - 1].focus(); return; }
+      if (!k) return;
+      e.preventDefault(); bs[Math.min(11, Math.max(0, i + k))].focus();
     });
     strip.append(btn);
     days.append(h("span", null, i === 0 || dayKey(b.start) !== dayKey(r.blocks[i - 1].start) ? fmtDay(b.start) : ""));
@@ -184,8 +186,8 @@ async function buildHelp() {
   const [seed, pl] = await Promise.all([getJSON("/data/help_seed.json", []), pulse ? pulse : (pulse = api("/api/pulse", { timeout: 10000 }).catch(() => null))]);
   const st = C.st, loc = st.lat != null;
   const items = seed.map(s => ({ ...s, d: loc ? haversine(st.lat, st.lon, s.lat, s.lon) : null })).sort((a, b) => (a.d ?? 0) - (b.d ?? 0));
-  const live = ((pl && pl.help_sites) || []).slice(0, 2).map(s => ({ ...s, live: true, source_url: s.source_url, when: s.retrieved_at || pl.updated_at }));
-  const top = [...live, ...items].slice(0, 5);
+  const live = ((pl && pl.help_sites) || []).filter(s => s && s.name && (String(s.address || "").trim() || String(s.name).length <= 60)).slice(0, 2).map(s => ({ ...s, live: true, source_url: s.source_url, when: s.retrieved_at || pl.updated_at }));
+  const top = [...items.slice(0, 5), ...live];
   const li = x => h("li", null, h("strong", null, x.name), x.live && [" ", h("span", { class: "badge" }, "Mentioned today")],
     h("div", { class: "muted" }, [x.address, x.hours || x.note, x.d != null && `${x.d.toFixed(1)} mi`].filter(Boolean).join(" · ")),
     x.source_url && sourceChip(x.source_url, x.when ? ago(x.when) : ""));
@@ -243,12 +245,12 @@ async function buildAfter() {
   });
   let ag = null; api("/api/rules", { timeout: 8000 }).then(r => { ag = r && r.ag_form_url; paint(); }).catch(() => {});
   function paint() {
-    const list = R.loadReceipts(), sm = R.summary(list), hrsOf = r => hm(R.hoursOf(r) * 36e5);
+    const list = R.loadReceipts(), sm = R.summary(list), hrsOf = r => R.hoursOf(r) * 60 < 1 ? "<1 min" : hm(R.hoursOf(r) * 36e5) + " h";
     const printBtn = h("button", { class: "btn no-print", onclick: () => { rcpt.classList.add("printing"); const done = () => { rcpt.classList.remove("printing"); removeEventListener("afterprint", done); }; addEventListener("afterprint", done); print(); } }, "Print");
     rcpt.replaceChildren(h("div", null, h("h3", null, "Your outage receipts"),
       h("p", { class: "only-print" }, `Outage receipt · ZIP ${C.st.zip || "—"} · Resident-kept record, not an official utility record.`),
-      list.length ? [list.map(r => h("div", { class: "receipt" }, h("div", null, h("strong", null, fmtDT(r.start).split(",").slice(0, 2).join(",")), r.sample && " · Sample (demo)"), h("div", null, hrsOf(r) + " h"), h("div", { class: "muted" }, `Out ${fmtDT(r.start)}`), h("button", { class: "btn ghost no-print", "aria-label": "Delete receipt", onclick: () => R.remove(r.id) }, "Delete"), h("div", { class: "muted" }, `Back ${fmtDT(r.end)}`))),
-        h("p", null, `Outages in the last 12 months: ${sm.count_12mo} · Longest: ${hm(sm.longest_hours * 36e5)} h`),
+      list.length ? [list.map(r => h("div", { class: "receipt" }, h("div", null, h("strong", null, fmtDT(r.start).split(",").slice(0, 2).join(",")), r.sample && " · Sample (demo)"), h("div", null, hrsOf(r)), h("div", { class: "muted" }, `Out ${fmtDT(r.start)}`), h("button", { class: "btn ghost no-print", "aria-label": "Delete receipt", onclick: () => R.remove(r.id) }, "Delete"), h("div", { class: "muted" }, `Back ${fmtDT(r.end)}`))),
+        h("p", null, `Outages in the last 12 months: ${sm.count_12mo} · Longest: ${sm.longest_hours * 60 < 1 ? "<1 min" : hm(sm.longest_hours * 36e5) + " h"}`),
         h("div", { class: "row no-print" }, printBtn, h("button", { class: "btn", onclick: () => { const a = h("a", { href: URL.createObjectURL(new Blob([R.toCSV(list)], { type: "text/csv" })), download: "outage-receipts.csv" }); a.click(); } }, "Download CSV"), h("button", { class: "btn primary", onclick: () => check(list, sm) }, "Check my credit"))]
         : h("p", { class: "muted" }, "No receipts yet. Use Outage watch or the buttons in \"My power is out\"."),
       h("div", { class: "row no-print", style: "margin-top:8px" }, C.st.replayDate && h("button", { class: "link", onclick: () => { const w = C.result.worst; R.addSample(C.st.zip || "", w.start); } }, "Load a sample receipt"), ag && h("a", { class: "btn", href: ag, target: "_blank", rel: "noopener" }, "Ask the Attorney General's office")),

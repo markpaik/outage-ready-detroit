@@ -71,7 +71,7 @@ export async function render(el, state) {
       h("td", {}, a.ok ? (num(a.gust) != null ? `${num(a.gust)} mph` : "—") : "—"),
       h("td", {}, a.ok ? `${num(a.rain, 1)} in` : "—"),
       h("td", {}, a.ok ? leadLabel(a.lead) : "—"),
-      h("td", {}, /^https?:/.test(src) ? h("a", { href: src, target: "_blank", rel: "noopener" }, "Source") : (src || "—")),
+      h("td", {}, /^https?:/.test(src) ? h("a", { href: src, target: "_blank", rel: "noopener" }, "Source") : (/^docs\//.test(src) ? h("a", { href: "https://github.com/markpaik/outage-ready-detroit/blob/main/" + src, target: "_blank", rel: "noopener" }, src) : (src || "—"))),
       h("td", {}, a.ok ? h("div", { class: "acts" },
         h("button", { class: "p", type: "button", "aria-label": `Replay ${fmtDate(s.date)} in My address`, onclick: () => go(s.date, "#/address") }, "Replay in My address"),
         h("button", { type: "button", "aria-label": `Show ${fmtDate(s.date)} on map`, onclick: () => go(s.date, "#/map") }, "Show on map")) : ""));

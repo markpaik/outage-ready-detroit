@@ -240,14 +240,14 @@ export async function render(el, state) {
       h("button", { class: "mv-x", type: "button", "aria-label": "Close panel", onclick: () => { S.zip = null; panel.hidden = true; update(); } }, "×"),
       h("h2", {}, `ZIP ${z.zip}`),
       h("p", { class: "sub" }, z.name || ""),
+      h("button", { class: "mv-btn", type: "button", onclick: () => { setState({ zip: z.zip, lat: z.lat, lon: z.lon }, true); location.hash = "#/address"; } }, "Open in My address"),
       r ? h("dl", {},
         h("div", {}, h("dt", {}, `Tier ${b ? fmtBlock(b) : "now"}`), h("dd", {}, tierChip(b?.tier ?? 0))),
         h("div", {}, h("dt", {}, "Worst in 72 hours"), h("dd", {}, w ? tierChip(w.tier) : "—", w ? ` ${fmtBlock(w.block)}` : "")),
         h("div", {}, h("dt", {}, "Drivers"), h("dd", {}, (b?.drivers?.length ? b.drivers : w?.block?.drivers || []).length
           ? h("ul", {}, (b?.drivers?.length ? b.drivers : w.block.drivers).map((d) => h("li", {}, d))) : "No storm drivers in this block.")),
         h("div", {}, h("dt", {}, "Electricity-dependent residents (emPOWER)"), h("dd", {}, z.empower === "suppressed" ? "Suppressed (small numbers)" : fmtRate(z.empower_rate))))
-        : h("p", {}, "Forecast not available for this ZIP right now."),
-      h("button", { class: "mv-btn", type: "button", onclick: () => { setState({ zip: z.zip, lat: z.lat, lon: z.lon }, true); location.hash = "#/address"; } }, "Open in My address"),
+        : h("p", {}, S.results.has(z.zip) ? "Forecast not available for this ZIP right now." : "Scoring…"),
       h("p", { class: "sub", style: "margin-top:12px" }, "Unofficial estimate. Check weather.gov and DTE.")
     );
     if (!panel.dataset.snap) panel.dataset.snap = "half";
@@ -338,6 +338,7 @@ export async function render(el, state) {
     progress.textContent = failed ? `Forecast unavailable for ${failed} of ${S.zips.length} ZIPs (shown gray).` : "";
     if (!failed) progress.hidden = true;
   } catch (e) {
+    S.results = new Map(S.zips.map((z) => [z.zip, null]));
     progress.textContent = replayDate ? `Replay for ${replayDate} could not be loaded.` : "Could not score ZIPs. Retry by reloading.";
   }
   update();
