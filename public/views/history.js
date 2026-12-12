@@ -71,7 +71,9 @@ export async function render(el, state) {
   // Show real headlines + links from Tavily search, not generated summary text (answers had date errors).
   const whatHappened = (n) => {
     const seen = new Set();
-    const src = ((n && n.sources) || []).filter((x) => /^https?:/.test(x.url) && dom(x.url) && x.title && !seen.has(x.title) && seen.add(x.title));
+    const src = ((n && n.sources) || []).filter((x) => /^https?:/.test(x.url) && dom(x.url) && x.title && !seen.has(x.title) && seen.add(x.title)
+      && !/customer outage history/i.test(x.title) && !/\/20(1\d|2[0-5])\//.test(x.url))
+      .map((x) => ({ ...x, url: x.url.split("?")[0] }));
     if (!src.length) return null;
     return h("details", { class: "what" },
       h("summary", {}, "News coverage"),
@@ -105,6 +107,8 @@ export async function render(el, state) {
   root.replaceChildren(
     h("h1", {}, "Past storms"),
     h("p", { class: "summary" }, sum),
+    h("p", { class: "muted" }, "Version-0 thresholds, not calibrated; small sample. Most missed storms were thunderstorms whose gusts a day-ahead airport forecast didn't show. ",
+      h("a", { href: "https://github.com/markpaik/outage-ready-detroit/blob/main/docs/BACKTEST.md", target: "_blank", rel: "noopener" }, "Read the backtest")),
     h("div", { class: "wrap" }, table),
     h("p", { class: "foot" }, "Outage counts are DTE initial reports to the MPSC. Weather from Open-Meteo at Detroit Metro Airport. History is city-wide, not neighborhood-level.")
   );

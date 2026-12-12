@@ -114,3 +114,7 @@ details.fold>summary::-webkit-details-marker{display:none}
   .printing{position:absolute;left:0;top:0;width:100%;background:#fff;color:#000;padding:16px}
   .no-print{display:none!important}.only-print{display:block}
 }
+[hidden]{display:none!important}
+/* Persona fixes: header survives 200% zoom; larger tap targets on header controls */
+.topbar{height:auto;min-height:56px;flex-wrap:wrap;row-gap:var(--s-1);padding-top:var(--s-1);padding-bottom:var(--s-1)}
+.topbar button,.topbar select,.nav a{min-height:44px;display:inline-flex;align-items:center}

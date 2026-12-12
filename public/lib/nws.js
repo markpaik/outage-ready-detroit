@@ -110,7 +110,7 @@ async function nwsGet(path) {
 const toPath = u => (u.startsWith("http") ? new URL(u).pathname : u);
 
 export async function getForecast({ lat, lon, gridUrl } = {}) {
-  const key = `nws:${gridUrl || lat + "," + lon}`;
+  const key = `nws:${gridUrl || (+lat).toFixed(2) + "," + (+lon).toFixed(2)}`;
   const hit = cacheGet(key);
   if (hit) return hit;
   let gp;

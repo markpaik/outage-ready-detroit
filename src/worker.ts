@@ -73,7 +73,8 @@ const tSearch = (env: Env, query: string, o: Record<string, unknown> = {}) =>
 async function geocode(env: Env, q: string): Promise<Response> {
   if (!q || q.length > 200) return err(400, "bad_request", "Enter a street address or ZIP.");
   if (/^\s*\d{5}\s*$/.test(q)) return err(400, "zip_only", "Looks like a ZIP code. Look it up in /data/zips.json instead.");
-  const u = "https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress?benchmark=Public_AR_Current&vintage=Current_Current&format=json&address=" + encodeURIComponent(q);
+  const qq = /detroit|,\s*mi\b|michigan|\b\d{5}\b/i.test(q) ? q : `${q}, Detroit, MI`;
+  const u = "https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress?benchmark=Public_AR_Current&vintage=Current_Current&format=json&address=" + encodeURIComponent(qq);
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), 12000);
   let d: any;
