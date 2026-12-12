@@ -20,3 +20,4 @@ Status: ANTHROPIC_API_KEY not set (Claude features return 503)
 - [14:31] AI LIVE: key added as Worker secret; all Claude calls on Haiku 5.5 (thinking disabled, effort low — thinking tokens were truncating JSON). verify-ai.sh: plan EN/ES + x-cache hit, after, receipt-check, structured pulse all OK.
 - [14:31 pace] ALL P0 DONE incl. T4. Running: AI browser QA, /code-review. Feature freeze now; only bug fixes from review/QA until 2:42 final deploy.
 - [14:39] FINAL: AI QA fixes (ES toggle, local receipt times, food rule) deployed; code-review fixes deployed; docs/CRITIQUE.md lists 34 items (fixed/mitigated/open). verify-ai.sh all OK.
+- [14:51 pace] Logo + favicon (Fable), elegance type pass, ordinal ramp, 72-h forecast trace shipped and live. Explainer covers Claude + Tavily. Stopping new work.
