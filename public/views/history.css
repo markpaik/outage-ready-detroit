@@ -26,3 +26,8 @@
 .hist .chips{display:flex;gap:var(--s-2,8px);flex-wrap:wrap;align-items:center;margin-bottom:var(--s-2,8px)}
 .hist a.chip{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--r-pill,999px);text-decoration:none}
 .what .wlist{margin:.5rem 0;padding-left:1.1rem}.what .wlist li{margin:.25rem 0}
+/* Taste pass: quiet the action column; on phones show the verdict (tier vs customers out) */
+.hist button{white-space:nowrap;min-height:36px}
+.hist button.p{background:transparent;color:var(--brand);border-color:var(--border-strong)}
+.hist .acts{flex-wrap:nowrap}
+@media(max-width:767px){.hist table{min-width:0}.hist th:nth-child(n+4):nth-child(-n+7),.hist td:nth-child(n+4):nth-child(-n+7){display:none}}

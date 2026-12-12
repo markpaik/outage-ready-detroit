@@ -118,3 +118,14 @@ details.fold>summary::-webkit-details-marker{display:none}
 /* Persona fixes: header survives 200% zoom; larger tap targets on header controls */
 .topbar{height:auto;min-height:56px;flex-wrap:wrap;row-gap:var(--s-1);padding-top:var(--s-1);padding-bottom:var(--s-1)}
 .topbar button,.topbar select,.nav a{min-height:44px;display:inline-flex;align-items:center}
+/* Taste pass (Fable review): one voice for urgency, quiet calm, restraint */
+.head{min-height:0}
+.head.t0 .lbl{font-size:var(--fs-28)}
+.count{font-size:var(--fs-28);font-weight:700}
+.addr input{flex:1 1 120px}
+.seg button[aria-pressed=true]{background:var(--surface-2);color:var(--text);font-weight:600}
+details.fold>summary::after{content:"+";margin-left:auto;color:var(--text-2);font-weight:400;font-size:var(--fs-22)}
+details.fold[open]>summary::after{content:"–"}
+input[type=datetime-local]{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--r-sm);min-height:44px;padding:0 var(--s-3);max-width:100%}
+main.view-map{max-width:none;padding:0}
+@media(max-width:479px){body.is-replay #mode{display:none}#storms{flex:1 1 auto;min-width:0;max-width:none}}
