@@ -5,10 +5,10 @@
 - [x] T2 Risk engine + tests
 - [x] T3 View 1 core
 - [ ] T4 Claude plan
-- [ ] T5 Tavily pulse + Help nearby
-- [ ] T6 Power-out + After
-- [ ] T6a Countdown
-- [ ] T6b Outage receipt
+- [x] T5 Tavily pulse + Help nearby
+- [x] T6 Power-out + After
+- [x] T6a Countdown
+- [x] T6b Outage receipt
 - [x] T7 Map
 - [x] T8 History
 - [ ] T9 Ship
