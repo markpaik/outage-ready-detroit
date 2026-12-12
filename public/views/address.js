@@ -6,9 +6,13 @@ import { setState } from "/app.js";
 import { h, TIER, fmtDay, fmtHour, fmtDT, fmtWindow, dayKey, hms, hm, ago, sourceChip, haversine, tierBadge, chip, skeleton, toast, card, errBox, fmtLong } from "/lib/ui.js";
 
 const QS = [["medical_device", "Someone uses powered medical equipment"], ["fridge_meds", "Medicine that needs a fridge"], ["kids_or_older", "Kids or older adults at home"], ["sump_pump", "Sump pump"], ["no_car", "No car"]];
-const SAFETY = ["Life-threatening emergency? Call 911.", "Downed wire? Stay 25 feet away. Call 911 and DTE.", "Never run a generator, grill or camp stove indoors or in a garage. Carbon monoxide kills.", "Keep the fridge closed: food stays safe about 4 hours; a full freezer about 48 hours."];
+const MED = "Use oxygen or other powered medical equipment? Call your equipment provider and doctor now about backup power. Trouble breathing? Call 911.";
+const SAFETY = ["Life-threatening emergency? Call 911.", "Downed wire? Stay 25 feet away. Call 911 and DTE.", "Never run a generator, grill or camp stove indoors or in a garage. Carbon monoxide kills.", "Keep the fridge closed: food stays safe about 4 hours; a full freezer about 48 hours.", MED];
 const DISC = "Your receipt stays on this device. It's your record, not an official one. Not legal advice. MPSC Customer Assistance 800-292-9555.";
-const OFFLINE = "AI plans are offline right now. The rest of the app still works.";
+const OFFLINE = "AI help is offline right now. The rest of the app still works.";
+const OFFLINE_CREDIT = OFFLINE + " Questions about a credit? Call MPSC Customer Assistance at 800-292-9555. Your receipts are saved and printable.";
+let offlinePlan = false;
+const offlineNode = (t = OFFLINE) => h("div", { class: "note" }, t, answers.medical_device && t === OFFLINE && h("p", null, MED));
 const ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 
 let timers = [], unsub = null, tok = 0, zips = null, pulse = null, rules = null;
@@ -19,19 +23,19 @@ export async function render(el, st) {
   zips = zips || await getJSON("/data/zips.json", []);
   if (st.replayDate && st.lat == null && zips.length) { const z = zips.find(x => x.zip === "48205") || zips[0]; setState({ zip: z.zip, lat: z.lat, lon: z.lon }, true); }
   const form = h("form", { class: "addr", role: "search" },
-    h("input", { type: "text", id: "q", "aria-label": "Street address or ZIP code", placeholder: "Street address or ZIP, Detroit", autocomplete: "street-address", value: st.zip && !st.replayDate ? "" : "" }),
+    h("input", { type: "text", id: "q", "aria-label": "Street address or ZIP code", placeholder: "Street address or ZIP, Detroit", autocomplete: "street-address", value: st.zip || "" }),
     h("button", { class: "btn primary", type: "submit" }, "Check"),
-    h("button", { class: "btn", type: "button", onclick: locate }, "Locate"));
-  const msg = h("p", { class: "muted", id: "amsg", "aria-live": "polite" });
+    h("button", { class: "btn ghost", type: "button", onclick: locate }, "Locate"));
+  const msg = h("p", { class: "muted", id: "amsg", "aria-live": "polite" }, st.zip ? "Showing ZIP " + st.zip : "");
   const names = ["alerts", "head", "strip", "flood", "heat", "plan", "help", "updates", "power", "after", "area"];
-  const order = { alerts: 1, head: 2, strip: 3, flood: 4, heat: 5, plan: 6, help: 7, updates: 8, power: 9, after: 10, area: 11 };
+  const order = { alerts: 1, head: 2, strip: 3, flood: 4, heat: 5, plan: 6, help: 8, updates: 9, power: 7, after: 10, area: 11 };
   cards = {}; for (const n of names) { cards[n] = h("div", { style: `order:${order[n]}`, hidden: ["alerts", "flood", "heat", "updates"].includes(n) }); }
   el.append(form, msg, h("div", { class: "cards" },
     h("div", { class: "col" }, cards.head, cards.strip, cards.plan, cards.power, cards.after),
     h("div", { class: "col" }, cards.alerts, cards.flood, cards.heat, cards.help, cards.updates, cards.area)));
   C = { st, msg };
   form.addEventListener("submit", async e => {
-    e.preventDefault(); const q = form.q.value.trim(); if (!q) return;
+    e.preventDefault(); const q = form.q.value.trim(); if (!q) { msg.textContent = "Enter a street address or ZIP."; return; }
     msg.textContent = "Looking up…";
     try {
       let loc;
@@ -60,7 +64,7 @@ async function load(my) {
   const st = C.st;
   const hc = cards.head; hc.replaceChildren(card("", null, skeleton(4)));
   cards.strip.replaceChildren(); cards.plan.replaceChildren();
-  if (!st.replayDate && st.lat == null) { hc.replaceChildren(card("", "Welcome", h("p", null, "Type a Detroit address or ZIP above to see your 3-day outage outlook."), h("p", { class: "muted" }, "Or tap Replay in the top bar to see how the app would have looked before a past storm."))); paintArea(); return; }
+  if (!st.replayDate && st.lat == null) { hc.replaceChildren(card("", "Welcome", h("p", { class: "muted" }, "Before: a countdown. During: your phone is your meter. After: your receipt."), h("p", null, "Type a Detroit address or ZIP above to see your 3-day outage outlook."), h("p", { class: "muted" }, "Or ", h("button", { type: "button", class: "link", onclick: () => setState({ replayDate: "2026-03-13" }, true) }, "tap Replay"), " to see how the app would have looked before a past storm."))); paintArea(); return; }
   try {
     let hours, alerts, now, updated = null;
     if (st.replayDate) { const rep = await loadReplay(st.replayDate); hours = rep.hours; alerts = rep.alerts || []; C.lead = rep.lead; C.result = Score.scoreHours(hours, alerts, now = new Date(hours[0].time)); }
@@ -86,17 +90,16 @@ function buildStatic() {
 function paintRisk() {
   const r = C.result, w = r.worst, t = w.tier, st = C.st;
   const calm = t === 0 && !r.flood.level && !r.heat.flag && !r.cold.flag && !r.alerts.length;
-  const why = t === 0 ? TIER[0].line : (w.drivers.join(" · ") || TIER[t].line);
+  const why = t === 0 ? (calm ? TIER[0].line : "No wind or ice threat to the grid. See the flags below.") : (w.drivers.join(" · ") || TIER[t].line);
   const cd = h("p", { class: "count", "aria-live": "off" }), bar = h("div", { class: "bar", hidden: true }, h("i")), bt = h("p", { class: "small" });
   const staleH = C.updated ? (Date.now() - new Date(C.updated)) / 36e5 : 0;
   cards.head.replaceChildren(h("section", { class: `card head t${t}` },
     h("div", { class: "lbl" }, h("span", { "aria-hidden": "true" }, TIER[t].glyph), " ", TIER[t].name),
-    t > 0 && h("p", { class: "win" }, fmtWindow(w.start, w.end)),
-    h("p", { class: "why" }, why + (t > 0 ? "" : "")),
-    t > 0 && h("p", { class: "muted" }, TIER[t].line),
     C.prep && cd, C.prep && bar, C.prep && bt,
+    h("p", { class: "why" }, (t > 0 ? fmtWindow(w.start, w.end) + " · " : "") + why),
+    t > 0 && h("p", { class: "muted" }, TIER[t].line),
     staleH > 2 && h("p", { class: "stale" }, `Updated ${Math.round(staleH)} h ago`),
-    h("p", { class: "small" }, st.replayDate ? `Replay: forecast as of ${C.lead === "hindcast" ? "hindcast" : "1 day before"}. Risk tiers are rough estimates.` : "Risk tiers are rough estimates, not predictions.")));
+    h("p", { class: "small" }, st.replayDate ? "Risk tiers are rough estimates." : "Risk tiers are rough estimates, not predictions.")));
   if (C.prep) {
     const tick = () => {
       const hrs = st.replayDate ? C.prep.hours_until : (Date.parse(C.prep.deadline) - Date.now()) / 36e5;
@@ -125,6 +128,7 @@ function paintRisk() {
       pop.replaceChildren(h("div", null, h("strong", null, fmtWindow(b.start, b.end)), " ", tierBadge(b.tier), h("p", null, b.drivers.join(" · ") || "No storm drivers in this block."), num && h("p", { class: "muted" }, num)));
     });
     btn.addEventListener("keydown", e => {
+      if (e.key === "Escape" && open > -1) { const bs0 = strip.querySelectorAll("button"); strip.querySelectorAll("button").forEach(x => x.setAttribute("aria-expanded", "false")); const o = open; open = -1; pop.hidden = true; bs0[o].focus(); return; }
       const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key], bs = strip.querySelectorAll("button");
       if (e.key === "Home" || e.key === "End") { e.preventDefault(); bs[e.key === "Home" ? 0 : bs.length - 1].focus(); return; }
       if (!k) return;
@@ -159,14 +163,14 @@ function buildPlan() {
     const body = { zip: st.zip, lang, answers: Object.fromEntries(QS.map(([k]) => [k, !!answers[k]])),
       risk: { worst_tier: TIER[w.tier].name, worst_window: w.tier ? fmtWindow(w.start, w.end) : null, drivers: w.drivers, flood_level: r.flood.level, heat: r.heat.flag, cold: r.cold.flag, alerts: r.alerts.map(a => a.event) },
       prep: C.prep ? { deadline_local: `${fmtDay(dl)} ${fmtHour(dl)}`, hours_until: Math.round(C.prep.hours_until) } : null };
-    try { C.plan = await api("/api/plan", { method: "POST", body, timeout: 40000 }); localStorage.setItem("plan:last", JSON.stringify({ ctx, plan: C.plan })); showPlan(); }
-    catch (e) { out.replaceChildren(isOffline(e) ? h("div", { class: "note" }, OFFLINE) : errBox(e.message, make)); }
+    try { offlinePlan = false; C.plan = await api("/api/plan", { method: "POST", body, timeout: 40000 }); localStorage.setItem("plan:last", JSON.stringify({ ctx, plan: C.plan })); showPlan(); }
+    catch (e) { offlinePlan = isOffline(e); out.replaceChildren(offlinePlan ? offlineNode() : errBox(e.message, make)); }
     btn.disabled = false;
   }
   function showPlan() {
     const p = C.plan, key = "checks:" + hash(JSON.stringify(p)), sv = ls(key, {});
-    out.replaceChildren(h("div", { lang }, h("h3", null, p.headline), h("p", { class: "muted" }, p.explanation),
-      (p.groups || []).map((g, gi) => h("div", { class: "group" }, h("h3", null, g.when), (g.items || []).map((it, ii) => {
+    out.replaceChildren(h("div", { lang }, p.headline && h("h3", null, p.headline), h("p", { class: "muted" }, p.explanation),
+      (p.groups || []).map((g, gi) => h("div", { class: "group" }, g.when && h("h3", null, g.when), (g.items || []).map((it, ii) => {
         const id = `${gi}.${ii}`, cb = h("input", { type: "checkbox", id: "c" + id });
         cb.checked = !!sv[id]; cb.addEventListener("change", () => { sv[id] = cb.checked; localStorage.setItem(key, JSON.stringify(sv)); C.prog(); });
         return h("label", { class: "check" + (it.priority === "high" ? " hi" : ""), for: "c" + id }, cb, h("span", null, it.text));
@@ -175,8 +179,8 @@ function buildPlan() {
   }
   cards.plan.replaceChildren(card("", "My plan", h("p", { class: "muted" }, "Optional: tell us about your household."),
     h("div", { class: "row" }, QS.map(([k, l]) => chip(l, answers[k], v => { answers[k] = v; localStorage.setItem("answers", JSON.stringify(answers)); }))),
-    h("div", { class: "row", style: "margin-top:12px" }, btn, langSeg), out, h("p", { class: "small" }, "Plans are written by AI from the risk above. Not official guidance.")));
-  if (last && last.ctx === ctx) { C.plan = last.plan; showPlan(); } else C.plan = null;
+    h("div", { class: "row", style: "margin-top:12px" }, btn, langSeg), h("p", { class: "small", lang: "es" }, "Español: el plan escrito por la IA estará en español."), out, h("p", { class: "small" }, "Plans are written by AI from the risk above. Not official guidance.")));
+  if (last && last.ctx === ctx) { C.plan = last.plan; showPlan(); } else { C.plan = null; if (offlinePlan) out.replaceChildren(offlineNode()); }
   C.prog();
 }
 
@@ -188,13 +192,14 @@ async function buildHelp() {
   const items = seed.map(s => ({ ...s, d: loc ? haversine(st.lat, st.lon, s.lat, s.lon) : null })).sort((a, b) => (a.d ?? 0) - (b.d ?? 0));
   const live = ((pl && pl.help_sites) || []).filter(s => s && s.name && (String(s.address || "").trim() || String(s.name).length <= 60)).slice(0, 2).map(s => ({ ...s, live: true, source_url: s.source_url, when: s.retrieved_at || pl.updated_at }));
   const top = [...items.slice(0, 5), ...live];
-  const li = x => h("li", null, h("strong", null, x.name), x.live && [" ", h("span", { class: "badge" }, "Mentioned today")],
-    h("div", { class: "muted" }, [x.address, x.hours || x.note, x.d != null && `${x.d.toFixed(1)} mi`].filter(Boolean).join(" · ")),
+  const tc = a => String(a || "").replace(/,?\s*Detroit,?\s*MI.*$/i, "").toLowerCase().replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  const li = x => h("li", null, x.d != null && h("span", { class: "small" }, `${x.d.toFixed(1)} mi · `), h("strong", null, x.name), x.live && [" ", h("span", { class: "badge" }, "Mentioned today")],
+    h("div", { class: "muted" }, [tc(x.address), x.hours || (/call before/i.test(x.note || "") ? "" : x.note)].filter(Boolean).join(" · ")),
     x.source_url && sourceChip(x.source_url, x.when ? ago(x.when) : ""));
   c.replaceChildren(h("div", null, h("h2", null, "Help nearby"), top.length ? h("ul", { class: "list" }, top.map(li)) : h("p", { class: "muted" }, "No saved places yet."),
     !loc && h("p", { class: "small" }, "Enter an address to sort by distance."), pl && pl.budget_skipped && h("p", { class: "small" }, "Live updates paused — showing saved places."), h("p", { class: "small" }, "Call before you go.")));
-  const ups = [...((pl && pl.updates) || []), ...((pl && pl.closures) || []).map(x => ({ ...x, closure: true }))];
-  if (ups.length) { cards.updates.hidden = false; cards.updates.replaceChildren(card("", "City updates", h("ul", { class: "list" }, ups.map(u => h("li", null, u.closure && "🚧 ", u.text, " ", u.source_url && sourceChip(u.source_url, u.published ? ago(u.published) : pl.updated_at ? ago(pl.updated_at) : "")))))); }
+  const seen = new Set(), ups = [...((pl && pl.updates) || []), ...((pl && pl.closures) || []).map(x => ({ ...x, closure: true }))].filter(u => { const k = String(u.text || "").toLowerCase().slice(0, 30); if (seen.has(k)) return false; seen.add(k); return true; });
+  if (ups.length) { cards.updates.hidden = false; cards.updates.replaceChildren(card("", "Local news" + (st.replayDate ? " (live today, not part of the replay)" : ""), h("ul", { class: "list" }, ups.map(u => { const ra = u.retrieved_at || pl.updated_at; return h("li", null, u.text, " ", u.source_url && sourceChip(u.source_url, u.published ? ago(u.published) : ra ? "retrieved " + ago(ra) : "")); })))); }
 }
 
 // ---- power-out card (Outage watch)
@@ -204,7 +209,7 @@ function buildPower() {
   const zip = () => C.st.zip || "";
   function paint() {
     const p = R.pending(), kids = [];
-    kids.push(h("ul", { class: "safety" }, SAFETY.map(s => h("li", null, s))), h("a", { class: "btn primary", href: "https://outage.dteenergy.com/", target: "_blank", rel: "noopener" }, "Report your outage to DTE"), h("p", { class: "small" }, "Check on neighbors, especially older adults."));
+    kids.push(h("ul", { class: "safety" }, SAFETY.map(s => h("li", null, s))), h("a", { class: "btn primary", href: "https://outage.dteenergy.com/", target: "_blank", rel: "noopener" }, "Report your outage to DTE"), h("p", { class: "small" }, "or call ", h("a", { href: "tel:8004774747" }, "800-477-4747")), h("p", { class: "small" }, "Check on neighbors, especially older adults."));
     kids.push(h("h3", null, "Outage watch"));
     if (R.supported()) {
       const on = R.isArmed();
@@ -213,15 +218,15 @@ function buildPower() {
           h("button", { class: "chip", "aria-pressed": "false", onclick: async e => { const b = e.currentTarget, v = b.getAttribute("aria-pressed") !== "true"; try { await R.keepAwake(v); b.setAttribute("aria-pressed", String(v)); if (v) toast("Screen stays awake. This uses more battery."); } catch (x) { toast(x.message); } } }, "Keep screen awake")),
         on && !p && h("p", null, h("span", { class: "dot" }), "Watching · plugged in"));
     } else kids.push(h("p", { class: "muted" }, "On this device, tap the buttons when your power goes out and comes back."));
-    if (p && !p.end) { const t = h("div", { class: "timer", role: "timer" }, "Power out for " + hms(Date.now() - new Date(p.start))); timers.push(setInterval(() => t.textContent = "Power out for " + hms(Date.now() - new Date(p.start)), 1000)); kids.push(t); }
+    if (p && !p.end) { const t = h("div", { class: "timer", role: "timer" }, hms(Date.now() - new Date(p.start))); timers.push(setInterval(() => t.textContent = hms(Date.now() - new Date(p.start)), 1000)); kids.push(h("p", { class: "small" }, "Power out for"), t); }
     if (p && p.end) kids.push(h("div", { class: "note", role: "alertdialog", "aria-label": "Was this a power outage?" }, h("strong", null, "Was this a power outage?"), h("p", null, `${fmtDT(p.start)} to ${fmtDT(p.end)}`), h("div", { class: "row" }, h("button", { class: "btn primary", onclick: () => R.confirmPending(true) }, "Yes"), h("button", { class: "btn", onclick: () => R.confirmPending(false) }, "No, I unplugged it"))));
     else kids.push(h("p", { class: "small", style: "margin-top:12px" }, h("label", { for: "when" }, "Time (optional): ")), when, h("div", { class: "row", style: "margin-top:8px" },
-      !p && h("button", { class: "btn", onclick: () => { R.startOutage(zip(), "manual", when.value || undefined); } }, "My power just went out"),
-      p && !p.end && h("button", { class: "btn primary", onclick: () => R.endOutage(when.value || undefined) }, "My power is back")));
+      !p && h("button", { class: "btn", onclick: () => { R.startOutage(zip(), "manual", when.value || undefined); when.value = ""; } }, "My power just went out"),
+      p && !p.end && h("button", { class: "btn primary", onclick: () => { try { R.endOutage(when.value || undefined); } catch (e) { toast(e.message); } when.value = ""; } }, "My power is back")));
     dyn.replaceChildren(...kids.filter(Boolean));
   }
   paint();
-  cards.power.replaceChildren(h("section", { class: "card" }, h("details", { class: "fold", open: !!R.pending() }, h("summary", null, "My power is out"), body)));
+  cards.power.replaceChildren(h("section", { class: "card" }, h("details", { class: "fold", open: !!R.pending() }, h("summary", null, "My power is out", h("span", { class: "small", style: "float:right", "aria-hidden": "true" }, "Tap to open ▾")), body)));
   C.paintPower = paint;
 }
 
@@ -240,17 +245,18 @@ async function buildAfter() {
         a.steps && [h("h3", null, "Next steps"), h("ul", null, a.steps.map(s => h("li", null, s.text || s)))],
         a.draft_message && [h("h3", null, "Draft message"), h("div", { class: "draft" }, a.draft_message), copyBtn(a.draft_message)],
         (a.sources || []).map(s => [sourceChip(s.url), " "]), h("p", { class: "small" }, `As of ${a.as_of || "today"} · Not legal advice · MPSC Customer Assistance 800-292-9555.`)));
-    } catch (e) { res.replaceChildren(isOffline(e) ? h("div", { class: "note" }, OFFLINE) : errBox(e.message)); }
+    } catch (e) { res.replaceChildren(isOffline(e) ? offlineNode(OFFLINE_CREDIT) : errBox(e.message)); }
     go.disabled = false;
   });
   let ag = null; api("/api/rules", { timeout: 8000 }).then(r => { ag = r && r.ag_form_url; paint(); }).catch(() => {});
   function paint() {
-    const list = R.loadReceipts(), sm = R.summary(list), hrsOf = r => R.hoursOf(r) * 60 < 1 ? "<1 min" : hm(R.hoursOf(r) * 36e5) + " h";
-    const printBtn = h("button", { class: "btn no-print", onclick: () => { rcpt.classList.add("printing"); const done = () => { rcpt.classList.remove("printing"); removeEventListener("afterprint", done); }; addEventListener("afterprint", done); print(); } }, "Print");
+    const list = R.loadReceipts(), sm = R.summary(list), dur = x => { const m = Math.round(x * 60); return m < 1 ? "<1 min" : `${Math.floor(m / 60)} h ${m % 60} min`; }, hrsOf = r => dur(R.hoursOf(r));
+    const hdr = h("p", { class: "only-print" }, `Outage receipt · ZIP ${C.st.zip || "—"} · Resident-kept record, not an official utility record.`);
+    const printBtn = h("button", { class: "btn no-print", onclick: () => { hdr.textContent = `Outage receipt · ZIP ${C.st.zip || "—"} · Resident-kept record, not an official utility record.`; rcpt.classList.add("printing"); const done = () => { rcpt.classList.remove("printing"); removeEventListener("afterprint", done); }; addEventListener("afterprint", done); print(); } }, "Print");
     rcpt.replaceChildren(h("div", null, h("h3", null, "Your outage receipts"),
-      h("p", { class: "only-print" }, `Outage receipt · ZIP ${C.st.zip || "—"} · Resident-kept record, not an official utility record.`),
-      list.length ? [list.map(r => h("div", { class: "receipt" }, h("div", null, h("strong", null, fmtDT(r.start).split(",").slice(0, 2).join(",")), r.sample && " · Sample (demo)"), h("div", null, hrsOf(r)), h("div", { class: "muted" }, `Out ${fmtDT(r.start)}`), h("button", { class: "btn ghost no-print", "aria-label": "Delete receipt", onclick: () => R.remove(r.id) }, "Delete"), h("div", { class: "muted" }, `Back ${fmtDT(r.end)}`))),
-        h("p", null, `Outages in the last 12 months: ${sm.count_12mo} · Longest: ${sm.longest_hours * 60 < 1 ? "<1 min" : hm(sm.longest_hours * 36e5) + " h"}`),
+      hdr,
+      list.length ? [list.map(r => h("div", { class: "receipt" }, h("div", null, h("strong", null, fmtDT(r.start).split(",").slice(0, 2).join(",")), r.sample && " · Sample (demo)"), h("div", null, hrsOf(r)), h("div", { class: "muted" }, `Out ${fmtDT(r.start)} to Back ${fmtDT(r.end)}`), h("button", { class: "btn ghost no-print", "aria-label": "Delete receipt", onclick: () => R.remove(r.id) }, "Delete"))),
+        h("p", null, `Outages in the last 12 months: ${sm.count_12mo} · Longest: ${dur(sm.longest_hours)}`),
         h("div", { class: "row no-print" }, printBtn, h("button", { class: "btn", onclick: () => { const a = h("a", { href: URL.createObjectURL(new Blob([R.toCSV(list)], { type: "text/csv" })), download: "outage-receipts.csv" }); a.click(); } }, "Download CSV"), h("button", { class: "btn primary", onclick: () => check(list, sm) }, "Check my credit"))]
         : h("p", { class: "muted" }, "No receipts yet. Use Outage watch or the buttons in \"My power is out\"."),
       h("div", { class: "row no-print", style: "margin-top:8px" }, C.st.replayDate && h("button", { class: "link", onclick: () => { const w = C.result.worst; R.addSample(C.st.zip || "", w.start); } }, "Load a sample receipt"), ag && h("a", { class: "btn", href: ag, target: "_blank", rel: "noopener" }, "Ask the Attorney General's office")),
@@ -265,7 +271,7 @@ async function buildAfter() {
       chk.replaceChildren(h("div", { class: "note" }, h("span", { class: "verdict" }, { likely: "Likely", unlikely: "Unlikely" }[v.verdict] || "Unclear"), v.rule_matched && h("p", { class: "muted" }, "Rule: " + v.rule_matched), h("p", null, v.explanation),
         v.what_to_do && h("ul", null, v.what_to_do.map(x => h("li", null, x))), v.draft_inquiry && [h("h3", null, "Draft inquiry"), h("div", { class: "draft" }, v.draft_inquiry), copyBtn(v.draft_inquiry)],
         (v.sources || []).map(s => [sourceChip(s.url), " "]), h("p", { class: "small" }, `As of ${v.as_of || "today"} · Not legal advice · MPSC Customer Assistance 800-292-9555.`)));
-    } catch (e) { chk.replaceChildren(isOffline(e) ? h("div", { class: "note" }, OFFLINE) : errBox(e.message, () => check(list, sm))); }
+    } catch (e) { chk.replaceChildren(isOffline(e) ? offlineNode(OFFLINE_CREDIT) : errBox(e.message, () => check(list, sm))); }
   }
   paint();
   unsub = R.subscribe(() => { paint(); C.paintPower && C.paintPower(); });

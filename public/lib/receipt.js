@@ -21,7 +21,9 @@ export function startOutage(zip, source = "manual", at) {
 // end an active outage; device-sourced ones wait for confirmation, manual ones are kept at once
 export function endOutage(at) {
   const p = pending(); if (!p || p.end) return;
-  p.end = (at ? new Date(at) : new Date()).toISOString();
+  const end = at ? new Date(at) : new Date();
+  if (end < new Date(p.start)) throw new Error("The end time is before the start time. Pick a later time.");
+  p.end = end.toISOString();
   if (p.source === "device") setPending(p); else { confirmPending(true, p); }
 }
 export function confirmPending(yes, p = pending()) {

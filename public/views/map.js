@@ -116,13 +116,15 @@ export async function render(el, state) {
   const layersBox = h("div", { class: "glass mv-layers", role: "group", "aria-label": "Map layer" }, layerBtns);
   const listBtn = h("button", { class: "mv-seg", type: "button", "aria-pressed": "false", onclick: () => { S.list = !S.list; update(); } }, "List view");
   const toggleBox = h("div", { class: "glass mv-toggle" }, listBtn);
-  const legend = h("div", { class: "glass mv-legend" });
+  const legend = h("details", { class: "glass mv-legend" });
+  if (innerWidth >= 500) legend.open = true;
   const progress = h("div", { class: "glass mv-progress", role: "status", "aria-live": "polite" }, "Loading ZIPs…");
   const label = h("span", { class: "mv-label", "aria-live": "polite" }, "—");
   const playBtn = h("button", { class: "mv-play", type: "button", "aria-label": "Play through the next 72 hours", onclick: togglePlay }, "▶");
   const range = h("input", { class: "mv-range", type: "range", min: "0", max: "11", step: "1", value: String(S.t), "aria-label": "Time block, 6 hours each", oninput: () => { S.t = +range.value; update(); } });
   const ticks = h("div", { class: "mv-ticks", "aria-hidden": "true" });
-  const scrub = h("div", { class: "glass mv-scrub" }, h("div", { class: "top" }, playBtn, range, label), ticks);
+  const scrubNote = h("div", { class: "mv-scrubnote", hidden: true }, "Time slider applies to Risk");
+  const scrub = h("div", { class: "glass mv-scrub" }, h("div", { class: "top" }, playBtn, range, label), ticks, scrubNote);
   const panel = h("aside", { class: "mv-panel", hidden: true, "aria-label": "ZIP details", "data-snap": "half" });
   const listBox = h("div", { class: "mv-list", hidden: true });
   const root = h("div", { class: "map-view" }, canvas, listBox, layersBox, toggleBox, progress, legend, scrub, panel);
@@ -138,6 +140,16 @@ export async function render(el, state) {
       sess.timer = setInterval(() => { if (S.t >= 11) { S.playing = false; clearInterval(sess.timer); playBtn.textContent = "▶"; } else S.t++; update(); }, 1100);
     }
   }
+
+  function closePanel() {
+    const z = S.zip; S.zip = null; panel.hidden = true; update();
+    const btn = z && [...listBox.querySelectorAll(".mv-zipbtn")].find((b) => b.textContent === z);
+    (S.list && btn ? btn : canvas).focus?.();
+  }
+  const onKey = (e) => { if (e.key === "Escape" && S.zip) closePanel(); };
+  document.addEventListener("keydown", onKey);
+  const oc = sess.cleanup; sess.cleanup = function () { document.removeEventListener("keydown", onKey); oc.call(this); };
+  canvas.tabIndex = -1;
 
   // ---- data helpers ----
   const zipBy = (z) => S.zips.find((x) => x.zip === z);
@@ -194,7 +206,7 @@ export async function render(el, state) {
     try { ml = await loadMapLibre(); } catch (e) { mapError(e.message + ". The list view still works."); return; }
     if (sess.dead) return;
     try {
-      map = sess.map = new ml.Map({ container: canvas, style: STYLE, center: [-83.10, 42.35], zoom: 10.6, attributionControl: { compact: false } });
+      map = sess.map = new ml.Map({ container: canvas, style: STYLE, center: [-83.10, 42.35], zoom: innerWidth < 500 ? 9.8 : 10.6, attributionControl: { compact: false } });
     } catch (e) { mapError("This browser could not start the map. The list view still works."); return; }
     map.addControl(new ml.NavigationControl({ showCompass: false }), "bottom-right");
     map.on("error", (ev) => { if (ev?.error && /style|tiles/i.test(String(ev.error.message))) mapError("Map tiles did not load. The list view still works."); });
@@ -237,7 +249,7 @@ export async function render(el, state) {
     panel.hidden = false;
     panel.replaceChildren(
       h("button", { class: "mv-handle", type: "button", "aria-label": "Resize panel", onclick: () => { panel.dataset.snap = snaps[(snaps.indexOf(panel.dataset.snap) + 1) % 3]; } }),
-      h("button", { class: "mv-x", type: "button", "aria-label": "Close panel", onclick: () => { S.zip = null; panel.hidden = true; update(); } }, "×"),
+      h("button", { class: "mv-x", type: "button", "aria-label": "Close panel", onclick: closePanel }, "×"),
       h("h2", {}, `ZIP ${z.zip}`),
       h("p", { class: "sub" }, z.name || ""),
       h("button", { class: "mv-btn", type: "button", onclick: () => { setState({ zip: z.zip, lat: z.lat, lon: z.lon }, true); location.hash = "#/address"; } }, "Open in My address"),
@@ -253,14 +265,15 @@ export async function render(el, state) {
     if (!panel.dataset.snap) panel.dataset.snap = "half";
   }
   function renderList() {
-    const rows = [...S.zips].sort((a, b) => priority(b) - priority(a) || a.zip.localeCompare(b.zip));
+    const tr = (z) => worstOf(z.zip)?.tier ?? -1;
+    const rows = [...S.zips].sort((a, b) => tr(b) - tr(a) || (a.empower_rate == null) - (b.empower_rate == null) || (b.empower_rate ?? 0) - (a.empower_rate ?? 0) || a.zip.localeCompare(b.zip));
     const t = h("table", {},
-      h("caption", {}, replayDate ? `Replay ${replayDate}. Ranked by worst tier times electricity-dependent rate.` : "Ranked by worst tier in 72 hours times electricity-dependent rate (percentile)."),
+      h("caption", {}, (replayDate ? `Replay ${replayDate}. ` : "") + "Ranked by highest risk in the next 72 hours, then by share of residents on electricity-dependent equipment."),
       h("thead", {}, h("tr", {}, ["ZIP", "Worst tier", "When", "Electricity-dependent rate"].map((c) => h("th", { scope: "col" }, c)))),
       h("tbody", {}, rows.map((z) => {
         const w = worstOf(z.zip);
         return h("tr", {}, h("td", {}, h("button", { class: "mv-zipbtn", type: "button", "aria-label": `ZIP ${z.zip}, open details`, onclick: () => { selectZip(z.zip); } }, z.zip), z.name ? ` ${z.name}` : ""),
-          h("td", {}, w ? tierChip(w.tier) : "—"), h("td", {}, w ? fmtBlock(w.block) : "—"), h("td", {}, fmtRate(z.empower_rate)));
+          h("td", {}, w ? tierChip(w.tier) : "—"), h("td", {}, w ? fmtBlock(w.block) : "—"), h("td", {}, z.empower_rate == null ? "no data" : fmtRate(z.empower_rate)));
       })));
     listBox.replaceChildren(t, h("p", { class: "mv-note" }, "Unofficial tool. Not a utility or government warning."));
   }
@@ -272,19 +285,27 @@ export async function render(el, state) {
     listBtn.textContent = S.list ? "Map view" : "List view";
     range.value = String(S.t);
     const blk = [...S.results.values()].find(Boolean)?.blocks?.[S.t];
-    label.textContent = blk ? fmtBlock(blk) : `Block ${S.t + 1}`;
+    label.textContent = blk ? fmtBlock(blk) : "Loading…";
     range.setAttribute("aria-valuetext", label.textContent);
+    const noT = S.layer !== "risk";
+    for (const e of [range, playBtn]) { e.disabled = noT; e.setAttribute("aria-disabled", String(noT)); }
+    scrub.classList.toggle("off", noT); scrubNote.hidden = !noT;
+    if (noT && S.playing) togglePlay();
     listBox.hidden = !S.list;
+    legend.hidden = scrub.hidden = layersBox.hidden = S.list;
     if (S.list) renderList();
     // legend
     const lg = [];
     if (S.layer === "need") {
-      lg.push(h("b", {}, "Where help may be needed"), h("div", { class: "row" }, h("span", {}, "Light to dark: lower to higher rate of electricity-dependent residents (emPOWER)")));
+      const mn = rates.length ? Math.min(...rates) : null, mx = rates.length ? Math.max(...rates) : null;
+      lg.push(h("summary", {}, "Help needed"), h("div", { class: "row" }, h("span", {}, "Share of Medicare beneficiaries using electricity-dependent equipment (HHS emPOWER, Nov 2026)")),
+        h("div", { class: "row" }, h("span", {}, `Light to dark: ${fmtRate(mn)} to ${fmtRate(mx)}`)),
+        h("div", { class: "row" }, h("a", { href: "https://empowerprogram.hhs.gov/", target: "_blank", rel: "noopener" }, "About emPOWER data (opens in a new tab)")));
     } else if (S.layer === "sites") {
-      lg.push(h("b", {}, "Help sites"), h("div", { class: "row" }, h("span", {}, "Seed list and live updates. Call first to confirm hours.")));
+      lg.push(h("summary", {}, "Help sites"), h("div", { class: "row" }, h("span", {}, "Seed list and live updates. Call first to confirm hours.")));
     } else {
-      lg.push(h("b", {}, "Risk for this time block"), h("div", { class: "row" }, [0, 1, 2, 3].map((i) =>
-        h("span", {}, h("i", { class: "sw", style: `background:${css(`--tier-${i}`, DEF[i])}` }), `${tierGlyph(i)} ${tierName(i)}`))));
+      lg.push(h("summary", {}, "Risk for this time block"), h("div", { class: "row" }, [0, 1, 2, 3].map((i) =>
+        h("span", {}, h("span", { style: `color:${css(`--tier-${i}`, DEF[i])}`, "aria-hidden": "true" }, tierGlyph(i)), ` ${tierName(i)}`))));
     }
     if (replayDate) lg.push(h("div", { class: "row" }, h("span", {}, "Replay uses airport weather for all ZIPs.")));
     legend.replaceChildren(...lg);
@@ -334,6 +355,12 @@ export async function render(el, state) {
     const r = await scoreAll(S.zips, replayDate, (d, n) => { if (!sess.dead) progress.textContent = `Scoring ${d} of ${n} ZIPs…`; });
     if (sess.dead) return;
     S.results = r.out;
+    if (replayDate && hp.t == null) {
+      const bs = [...r.out.values()].find(Boolean)?.blocks || [];
+      let best = -1, bi = 0;
+      bs.forEach((b, k) => { if (b.tier > best) { best = b.tier; bi = k; } });
+      S.t = Math.min(11, bi);
+    }
     const failed = [...r.out.values()].filter((v) => !v).length;
     progress.textContent = failed ? `Forecast unavailable for ${failed} of ${S.zips.length} ZIPs (shown gray).` : "";
     if (!failed) progress.hidden = true;

@@ -20,7 +20,7 @@
 .mv-ticks{display:grid;grid-template-columns:repeat(12,1fr);font-size:var(--fs-12,.75rem);color:var(--text-2);margin-top:2px;min-height:16px}
 .mv-ticks span{border-left:1px solid var(--border);padding-left:3px;white-space:nowrap;overflow:visible}
 .mv-ticks span.mute{border-left-color:transparent}
-.mv-panel{position:absolute;top:0;right:0;bottom:0;width:360px;max-width:100%;z-index:4;background:var(--surface);border-left:1px solid var(--border);padding:var(--s-4,16px);overflow:auto;box-shadow:var(--shadow-1)}
+.mv-panel{position:absolute;top:56px;right:0;bottom:0;width:360px;max-width:100%;z-index:4;background:var(--surface);border-left:1px solid var(--border);padding:var(--s-4,16px);overflow:auto;box-shadow:var(--shadow-1)}
 .mv-panel[hidden]{display:none}
 .mv-panel h2{margin:0 0 var(--s-2,8px);font-size:var(--fs-22,1.375rem);line-height:1.15}
 .mv-panel .sub{color:var(--text-2);font-size:var(--fs-14,.875rem);margin:0 0 var(--s-3,12px)}
@@ -40,8 +40,14 @@
  .mv-seg{padding:0 8px;font-size:var(--fs-12,.75rem)}
  .mv-progress{top:auto;bottom:200px}
 }
+.mv-legend summary{cursor:pointer;color:var(--text);font-weight:600;min-height:24px}
+.mv-legend a{color:var(--brand)}
+.mv-scrub.off .top,.mv-scrub.off .mv-ticks{opacity:.45}
+.mv-scrub.off button,.mv-scrub.off input{cursor:not-allowed}
+.mv-scrubnote{font-size:var(--fs-12,.75rem);color:var(--text-2);margin-top:2px}
+.mv-canvas:focus{outline:none}
 @media (prefers-reduced-motion:reduce){.mv-panel{transition:none}}
-.tier-chip{display:inline-flex;gap:6px;align-items:center;padding:2px 10px;border-radius:var(--r-pill,999px);font-weight:600;font-size:var(--fs-14,.875rem);color:var(--text)}
+.tier-chip{white-space:nowrap;display:inline-flex;gap:6px;align-items:center;padding:2px 10px;border-radius:var(--r-pill,999px);font-weight:600;font-size:var(--fs-14,.875rem);color:var(--text)}
 .tier-chip.t0{background:var(--tier-0-bg);color:var(--tier-0)}.tier-chip.t1{background:var(--tier-1-bg);color:var(--tier-1)}
 .tier-chip.t2{background:var(--tier-2-bg);color:var(--tier-2)}.tier-chip.t3{background:var(--tier-3-bg);color:var(--tier-3)}
 .mv-btn{appearance:none;border:0;background:var(--brand);color:var(--on-brand);font:inherit;font-weight:600;min-height:44px;padding:0 var(--s-4,16px);border-radius:var(--r-sm,8px);cursor:pointer}
