@@ -1,0 +1,9 @@
+{
+  "name": "outage-ready-detroit",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  "kv_namespaces": [{ "binding": "KV", "id": "PENDING_KV_ID" }],
+  "triggers": { "crons": ["*/30 * * * *"] },
+  "vars": { "MODEL": "claude-sonnet-5-5", "FAST_MODEL": "claude-haiku-5-5", "TAVILY_DAILY_CAP": "250", "CONTACT": "contact@example.com" }
+}

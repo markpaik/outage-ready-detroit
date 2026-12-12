@@ -1,0 +1,12 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env*
+scripts/.cache/
+*.zip
+*.shp
+*.dbf
+*.shx
+*.prj
+*.xlsx
+.DS_Store
