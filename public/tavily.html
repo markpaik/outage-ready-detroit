@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How Outage Ready Detroit uses Tavily</title>
-<meta name="description" content="How Outage Ready Detroit uses Tavily search and extract for live help sites, city updates and bill-credit rules, with a hard daily credit cap.">
+<title>How Outage Ready Detroit uses Claude and Tavily</title>
+<meta name="description" content="How Outage Ready Detroit uses the Claude API (Claude Haiku 5.5) for plans, structuring and credit checks, and Tavily for live help sites, city updates and bill-credit rules.">
 <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="/styles/tokens.css">
 <link rel="stylesheet" href="/tavily.css">
@@ -17,19 +17,19 @@
   <button type="button" class="btn" id="theme" aria-label="Toggle light/dark theme">◐ Theme</button>
 </header>
 <main id="main">
-  <h1>How Outage Ready Detroit uses Tavily</h1>
-  <p class="lede">The forecast and the risk score come from the National Weather Service and run in your browser. Everything that changes by the hour in the city, and the rules for bill credits, comes from Tavily. A scheduled Cloudflare Worker asks Tavily a few fixed questions, limited to official and local news domains. Claude Haiku turns the results into short items, and Claude Sonnet reads the credit rules when a resident asks. The results sit in KV with a source link and a retrieved time. Visitors only read that saved copy, so Tavily is never called from the browser or per page view, and a hard cap of 250 credits a day protects the budget.</p>
+  <h1>How Outage Ready Detroit uses Claude and Tavily</h1>
+  <p class="lede">The forecast and the risk score come from the National Weather Service and run in your browser. Two services do the rest. Tavily finds what changes by the hour in the city and the official bill-credit rules: a scheduled Cloudflare Worker asks it a few fixed questions, limited to official and local news domains, and saves the results in KV with a source link and retrieved time. Claude (Claude Haiku 5.5, called only from the Worker) turns those results into short items, writes the household plan, explains what may be owed after a storm, and checks a resident's own receipts against the rules. Visitors only read saved copies, so Tavily is never called from the browser or per page view, and a hard cap of 250 credits a day protects the budget.</p>
 
   <h2 id="flow">1. The flow</h2>
   <figure class="diagram" style="margin:0" tabindex="0" aria-label="Flow diagram, scrolls sideways on small screens">
-    <svg viewBox="0 0 860 400" role="img" aria-labelledby="fd-t fd-d">
+    <svg viewBox="0 0 860 440" role="img" aria-labelledby="fd-t fd-d">
       <title id="fd-t">Data flow</title>
-      <desc id="fd-d">Pulse path: cron every 30 minutes, refresh when the saved copy is 2 hours old or 30 minutes old during a Wayne County alert, three Tavily searches, Claude Haiku structures them, saved in KV, shown on the Help nearby and City updates cards. Rules path: daily, Tavily extract of one MPSC page plus two searches, saved in KV, Claude Sonnet reads them when the resident taps Check my credit.</desc>
+      <desc id="fd-d">Pulse path: cron every 30 minutes, refresh when the saved copy is 2 hours old or 30 minutes old during a Wayne County alert, three Tavily searches, Claude Haiku 5.5 structures them, saved in KV, shown on the Help nearby and City updates cards. Rules path: daily, Tavily extract of one MPSC page plus two searches, saved in KV, Claude Haiku 5.5 reads them when the resident taps Check my credit or After the storm. Resident inputs (ZIP, answers, receipts) go to Claude Haiku 5.5 for the plan and credit check.</desc>
       <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
       <text x="10" y="20" class="s">Live pulse</text>
       <rect class="box" x="10" y="30" width="150" height="70" rx="10"/><text x="85" y="58" text-anchor="middle">Cron, every 30 min</text><text class="s" x="85" y="78" text-anchor="middle">refresh if copy ≥ 2 h old</text>
       <rect class="box tav" x="200" y="30" width="170" height="70" rx="10"/><text x="285" y="58" text-anchor="middle">Tavily search ×3</text><text class="s" x="285" y="78" text-anchor="middle">basic, 5 results each</text>
-      <rect class="box cl" x="410" y="30" width="160" height="70" rx="10"/><text x="490" y="58" text-anchor="middle">Claude Haiku</text><text class="s" x="490" y="78" text-anchor="middle">structure into items</text>
+      <rect class="box cl" x="410" y="30" width="160" height="70" rx="10"/><text x="490" y="58" text-anchor="middle">Claude Haiku 5.5</text><text class="s" x="490" y="78" text-anchor="middle">structure into items</text>
       <rect class="box" x="610" y="30" width="110" height="70" rx="10"/><text x="665" y="58" text-anchor="middle">KV</text><text class="s" x="665" y="78" text-anchor="middle">pulse:latest</text>
       <rect class="box app" x="750" y="30" width="100" height="70" rx="10"/><text x="800" y="58" text-anchor="middle">App cards</text><text class="s" x="800" y="78" text-anchor="middle">/api/pulse</text>
       <path class="arrow" d="M160 65H198" marker-end="url(#ah)"/><path class="arrow" d="M370 65H408" marker-end="url(#ah)"/><path class="arrow" d="M570 65H608" marker-end="url(#ah)"/><path class="arrow" d="M720 65H748" marker-end="url(#ah)"/>
@@ -37,12 +37,16 @@
       <rect class="box" x="10" y="180" width="150" height="70" rx="10"/><text x="85" y="208" text-anchor="middle">Cron, once a day</text><text class="s" x="85" y="228" text-anchor="middle">if rules ≥ 24 h old</text>
       <rect class="box tav" x="200" y="180" width="170" height="70" rx="10"/><text x="285" y="208" text-anchor="middle">Tavily extract + 2 searches</text><text class="s" x="285" y="228" text-anchor="middle">MPSC page, credit rules</text>
       <rect class="box" x="410" y="180" width="160" height="70" rx="10"/><text x="490" y="208" text-anchor="middle">KV</text><text class="s" x="490" y="228" text-anchor="middle">rules:latest, as_of date</text>
-      <rect class="box cl" x="610" y="180" width="110" height="70" rx="10"/><text x="665" y="208" text-anchor="middle">Claude Sonnet</text><text class="s" x="665" y="228" text-anchor="middle">on request only</text>
+      <rect class="box cl" x="610" y="180" width="110" height="70" rx="10"/><text x="665" y="208" text-anchor="middle">Claude Haiku</text><text class="s" x="665" y="228" text-anchor="middle">rules + receipts</text>
       <rect class="box app" x="750" y="180" width="100" height="70" rx="10"/><text x="800" y="205" text-anchor="middle">Check my</text><text x="800" y="222" text-anchor="middle">credit</text>
       <path class="arrow" d="M160 215H198" marker-end="url(#ah)"/><path class="arrow" d="M370 215H408" marker-end="url(#ah)"/><path class="arrow" d="M570 215H608" marker-end="url(#ah)"/><path class="arrow" d="M720 215H748" marker-end="url(#ah)"/>
-      <rect class="box" x="10" y="300" width="840" height="70" rx="10"/>
-      <text x="430" y="328" text-anchor="middle">Every Tavily call goes through one budget guard</text>
-      <text class="s" x="430" y="350" text-anchor="middle">read KV budget:&lt;date&gt;; if used + cost &gt; 250, skip; otherwise call and write the new total</text>
+      <text x="10" y="270" class="s">Resident inputs</text>
+      <rect class="box" x="10" y="280" width="260" height="60" rx="10"/><text x="140" y="305" text-anchor="middle">ZIP, answers, receipts</text><text class="s" x="140" y="325" text-anchor="middle">no address; receipts stay on device</text>
+      <rect class="box cl" x="310" y="280" width="260" height="60" rx="10"/><text x="440" y="305" text-anchor="middle">Claude Haiku 5.5</text><text class="s" x="440" y="325" text-anchor="middle">plan, credit check (+ Tavily rules)</text>
+      <path class="arrow" d="M270 310H308" marker-end="url(#ah)"/>
+      <rect class="box" x="10" y="360" width="840" height="70" rx="10"/>
+      <text x="430" y="388" text-anchor="middle">Every Tavily call goes through one budget guard</text>
+      <text class="s" x="430" y="410" text-anchor="middle">read KV budget:&lt;date&gt;; if used + cost &gt; 250, skip; otherwise call and write the new total</text>
           </svg>
   </figure>
   <p class="small">Browsers never appear in this diagram. They only read <code>/api/pulse</code>, <code>/api/rules</code> and <code>/api/budget</code>, which return what is already saved.</p>
@@ -83,13 +87,28 @@
   </ul>
   <section class="card live" aria-labelledby="bh"><h3 id="bh">Live: today's credits</h3><div id="live-budget" aria-live="polite"><p class="empty">Loading…</p></div></section>
 
+  <h2 id="claude">Claude API: what it does here</h2>
+  <p>Every Claude call uses <strong>Claude Haiku 5.5</strong> (<code>claude-haiku-5-5</code>), made from the Worker only, because the key is a Worker secret. Thinking is disabled at low effort, since the answers are short JSON. Each request shares one 35 second deadline, the JSON is parsed defensively, and a failed parse is retried once. The shared rule in every prompt: never invent numbers, places or rules, and use only what is in the input.</p>
+  <div class="grid two">
+    <article class="card"><h3>Household plan</h3><p><code>/api/plan</code>. Input is only the ZIP, the household answers, the risk summary and the countdown. Never an address. English or Spanish. Cached for 6 hours in KV by request hash (the <code>x-cache</code> header says hit or miss).</p></article>
+    <article class="card"><h3>Structuring Tavily results</h3><p>The three pulse searches go to Claude, which sorts them into help sites, updates and closures. Detroit only, and every item keeps its <code>source_url</code>.</p></article>
+    <article class="card"><h3>After the storm</h3><p><code>/api/after</code>. Explains what a household may be owed, using only the MPSC and DTE rules text that Tavily retrieved.</p></article>
+    <article class="card"><h3>Check my credit</h3><p><code>/api/receipt-check</code>. Compares the resident's own on-device receipts (times converted to Detroit local) with the rules text and returns likely, unlikely or unclear. It drafts an inquiry. Not legal advice; MPSC Customer Assistance is 800-292-9555.</p></article>
+  </div>
+  <p><strong>Try it:</strong></p>
+  <ul class="plain">
+    <li><a href="/#/address">Household plan</a>: enter an address or ZIP, then open the plan.</li>
+    <li><a href="/#/address">After the storm</a>: on the address view.</li>
+    <li><a href="/#/address">Check my credit</a>: after you log outages on the address view.</li>
+  </ul>
+
   <h2 id="trust">4. Trust</h2>
   <ul class="plain">
     <li><strong>Official domains first.</strong> Help sites come only from city and state domains.</li>
     <li><strong>Source and time on every item.</strong> Each update shows a source chip with the site name and how long ago it was retrieved.</li>
     <li><strong>"Call before you go."</strong> Shown under every list of help sites, because search results can be stale.</li>
     <li><strong>Claude can only use what Tavily or our seed data returned.</strong> The prompts say to use only the numbers, places and rules in the input, and the credit prompts say to use only the rules text and URLs provided. If the rules did not load, the answer says so and sends people to MPSC Customer Assistance (800-292-9555). "Not legal advice" is always included.</li>
-    <li><strong>When Claude is unavailable,</strong> the worker does not guess. It keeps raw headlines only if they match outage-related words, are clearly about Detroit or come from <code>dteenergy.com</code> or <code>detroitmi.gov</code>, and are not from social media. It lists no help sites, because a headline is not a place. The pulse is marked as unstructured.</li>
+    <li><strong>Fallback, not a guess.</strong> If a structuring call fails, the worker keeps raw headlines only if they match outage-related words, are clearly about Detroit or come from <code>dteenergy.com</code> or <code>detroitmi.gov</code>, and are not from social media. It lists no help sites, because a headline is not a place, and the pulse is marked as unstructured.</li>
     <li><strong>Not built yet:</strong> a chat where Claude calls Tavily on its own (planned, not shipped).</li>
   </ul>
 
@@ -101,7 +120,7 @@
   <h2 id="where">6. Where to see it in the app</h2>
   <ul class="plain">
     <li><strong>Help nearby</strong> and <strong>City updates</strong> cards on <a href="/#/address">the address view</a>: the pulse, with source chips and times.</li>
-    <li><strong>After the storm</strong> on <a href="/#/address">the address view</a>: Claude Sonnet explains what a household may be owed from the saved rules.</li>
+    <li><strong>After the storm</strong> on <a href="/#/address">the address view</a>: Claude explains what a household may be owed from the saved rules.</li>
     <li><strong>Check my credit</strong>, after you log outages: the same rules checked against your own outage receipts. The <strong>Ask the Attorney General's office</strong> button uses the form link found by search B.</li>
   </ul>
   <p><a class="btn primary" href="/#/address">Open the app</a></p>

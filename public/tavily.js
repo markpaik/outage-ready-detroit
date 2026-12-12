@@ -35,7 +35,7 @@ async function pulse() {
     const d = await get("/api/pulse");
     if (d.empty) return box.replaceChildren(el("p", { class: "empty" }, "No pulse has been stored yet. The scheduled refresh will fill it."));
     box.replaceChildren(
-      el("p", { class: "small" }, "Last refresh: ", ago(d.updated_at) || "time unknown", d.note ? ` · mode: ${d.note} (Claude was unavailable, so raw headlines with sources are shown)` : " · structured by Claude Haiku"),
+      el("p", { class: "small" }, "Last refresh: ", ago(d.updated_at) || "time unknown", d.note ? ` · mode: ${d.note} (structuring did not run for this refresh, so raw headlines with sources are shown)` : " · structured by Claude Haiku"),
       group("Help sites", d.help_sites || []), group("City and utility updates", d.updates || []), group("Closures", d.closures || []));
   } catch { fail(box, "the pulse"); }
 }
