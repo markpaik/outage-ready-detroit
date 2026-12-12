@@ -5,5 +5,14 @@
   "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
   "kv_namespaces": [{ "binding": "KV", "id": "42c8623f13b541b49725e888f289562e" }],
   "triggers": { "crons": ["*/30 * * * *"] },
-  "vars": { "MODEL": "claude-haiku-5-5", "FAST_MODEL": "claude-haiku-5-5", "TAVILY_DAILY_CAP": "250", "CONTACT": "contact@example.com" }
+  "vars": { "MODEL": "claude-haiku-5-5", "FAST_MODEL": "claude-haiku-5-5", "TAVILY_DAILY_CAP": "250", "CONTACT": "contact@example.com" },
+  // Simulation demo: same code, separate Worker (outage-ready-sim). Shares KV (pulse, rules, Tavily budget); no cron.
+  "env": {
+    "sim": {
+      "name": "outage-ready-sim",
+      "kv_namespaces": [{ "binding": "KV", "id": "42c8623f13b541b49725e888f289562e" }],
+      "triggers": { "crons": [] },
+      "vars": { "MODEL": "claude-haiku-5-5", "FAST_MODEL": "claude-haiku-5-5", "TAVILY_DAILY_CAP": "250", "CONTACT": "contact@example.com" }
+    }
+  }
 }

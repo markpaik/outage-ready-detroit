@@ -78,3 +78,13 @@ addEventListener("online", off); addEventListener("offline", off); off();
   if (Object.keys(patch).length) { setState(patch, true); history.replaceState(null, "", location.pathname + location.hash); }
 }
 applyTheme(); route();
+
+// Simulation site: permanent banner, noindex, page title.
+import("/lib/nws.js").then(({ SIM }) => {
+  if (!SIM) return;
+  document.title = "SIMULATION · " + document.title;
+  const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex,nofollow"; document.head.append(m);
+  const b = document.createElement("div"); b.className = "sim-banner"; b.setAttribute("role", "note");
+  b.innerHTML = "<strong>Simulated storm.</strong> Not a real forecast or warning. This demo replays the March 13, 2026 wind storm as if it arrives in about 30 hours. For real conditions see weather.gov and DTE.";
+  document.body.prepend(b); document.body.classList.add("is-sim");
+});

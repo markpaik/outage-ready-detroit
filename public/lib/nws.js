@@ -109,7 +109,23 @@ async function nwsGet(path) {
 
 const toPath = u => (u.startsWith("http") ? new URL(u).pathname : u);
 
+// Simulation site (hostname contains "sim", or sessionStorage sim=1 for local testing):
+// the real 2026-03-13 forecast, time-shifted so the storm arrives ~30 h from now. Clearly labeled in the UI.
+export const SIM = typeof location !== "undefined" && (/(^|[.-])sim([.-]|$)/.test(location.hostname) || (typeof sessionStorage !== "undefined" && sessionStorage.getItem("sim") === "1"));
+async function simForecast(lat, lon) {
+  const rp = await loadReplay("2026-03-13");
+  const start = new Date(); start.setMinutes(0, 0, 0);
+  const shift = start.getTime() - Date.parse(rp.hours[0].time);
+  // Illustrative spatial spread (simulation only): east-side and riverfront ZIPs a little windier.
+  const k = lon == null ? 1 : 1 + Math.max(-0.08, Math.min(0.08, (+lon + 83.1) * 0.35));
+  const hours = rp.hours.map(h => ({ ...h, time: new Date(Date.parse(h.time) + shift).toISOString(), gust_mph: h.gust_mph == null ? null : Math.round(h.gust_mph * k * 10) / 10, wind_mph: h.wind_mph == null ? null : Math.round(h.wind_mph * k * 10) / 10 }));
+  const t = (hh) => new Date(start.getTime() + hh * 36e5).toISOString();
+  const alerts = [{ event: "High Wind Watch", headline: "SIMULATED High Wind Watch: gusts to 60 mph possible (not a real alert)", onset: t(26), ends: t(48) }];
+  return { hours, alerts, gridUrl: null, updated: start.toISOString(), simulated: true };
+}
+
 export async function getForecast({ lat, lon, gridUrl } = {}) {
+  if (SIM) return simForecast(lat, lon);
   const key = `nws:${gridUrl || (+lat).toFixed(2) + "," + (+lon).toFixed(2)}`;
   const hit = cacheGet(key);
   if (hit) return hit;
