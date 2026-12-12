@@ -129,3 +129,4 @@ details.fold[open]>summary::after{content:"–"}
 input[type=datetime-local]{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--r-sm);min-height:44px;padding:0 var(--s-3);max-width:100%}
 main.view-map{max-width:none;padding:0}
 @media(max-width:479px){body.is-replay #mode{display:none}#storms{flex:1 1 auto;min-width:0;max-width:none}}
+@media print{.printing{position:fixed;inset:0;overflow:hidden}html,body{height:auto!important;overflow:hidden!important}}

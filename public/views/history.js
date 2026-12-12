@@ -56,7 +56,7 @@ export async function render(el, state) {
   const flagged = rl.filter((x) => x.a.tier >= 2).length;
   const stayedLow = cl.filter((x) => x.a.tier === 0).length;
   let sum = `Flagged High or Severe before ${flagged} of ${rl.length} storms`;
-  if (cl.length || calm.length) sum += `; stayed Low on ${stayedLow} of ${cl.length} calm days`;
+  if (cl.length || calm.length) sum += `. Calm-day sanity check: ${stayedLow} of ${cl.length} stayed Low (expected at these thresholds, not proof of accuracy)`;
   sum += ".";
   const missing = rows.length - rl.length - cl.length;
   if (missing) sum += ` (${missing} replay${missing > 1 ? "s" : ""} not available yet.)`;

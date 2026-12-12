@@ -41,7 +41,7 @@ export async function render(el, st) {
       let loc;
       if (/^\d{5}$/.test(q)) { const z = zips.find(x => x.zip === q); if (!z) throw new Error("That ZIP isn't in our Detroit data yet. Try a street address."); loc = { lat: z.lat, lon: z.lon, zip: z.zip }; }
       else loc = await api("/api/geocode?q=" + encodeURIComponent(q), { timeout: 15000 });
-      msg.textContent = "Showing " + (loc.matched || loc.zip || q);
+      msg.textContent = "Showing " + (loc.matched ? String(loc.matched).toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/, Mi, /, ", MI ").replace(/, Mi\b/, ", MI") : (loc.zip || q));
       setState({ lat: loc.lat, lon: loc.lon, zip: loc.zip || null }, true); C.st = st; load(++tok); buildHelp();
     } catch (err) { msg.textContent = err.message; ++tok; cards.strip.replaceChildren(); cards.plan.replaceChildren(); cards.head.replaceChildren(); }
   });

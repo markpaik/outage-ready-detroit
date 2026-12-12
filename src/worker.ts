@@ -144,6 +144,7 @@ async function readBody(req: Request): Promise<any> {
 async function plan(req: Request, env: Env): Promise<Response> {
   if (!env.ANTHROPIC_API_KEY) throw missing("ANTHROPIC_API_KEY");
   const body = await readBody(req);
+  if (body.prep && typeof body.prep.hours_until === "number") body.prep.hours_until = Math.round(body.prep.hours_until); // stable cache key
   const hash = await sha256(JSON.stringify(sortKeys(body)));
   const hit = await env.KV.get(`plan:${hash}`);
   if (hit) return new Response(hit, { headers: { "content-type": "application/json", "x-cache": "hit", "x-plan-hash": hash } });
