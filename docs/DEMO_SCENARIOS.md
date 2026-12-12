@@ -21,27 +21,27 @@ Say: "The day before this storm, here's what a resident on the east side would h
 - Point out the ribbon: "forecast as of 1 day before". It's a real 1-day-old forecast, not hindsight.
 
 ## 2. Basement flood (May 18, 2026)
-Say: "Not every outage day is about wind." The 1-day forecast had about 2.6 in of rain in 24 hours, so the **High basement-flood risk** card appears. Toggle **Sump pump** in the plan chips. Wind stayed below the outage tiers, which we say plainly.
+Say: "Not every outage day is about wind." The 1-day forecast had about 2.6 in of rain in 24 hours, so the **High basement-flood risk** card appears while the outage headline stays **● Low**. Toggle **Sump pump** in the plan chips. Wind stayed below the outage tiers, which we say plainly.
 
 ## 3. The honest miss (July 23, 2026, 492,000 out)
-Say: "The biggest outage of the year. Our tool showed Low." The headline reads **All clear**. Then open **History**: 1 of 6 storms flagged. Wind storms are forecastable a day out; pop-up thunderstorms aren't (`docs/BACKTEST.md`: 34 months, 12 big-outage days). That's why the after-the-storm receipt matters: when you can't see it coming, you can still document it.
+Say: "The biggest outage of the year. Our tool showed Low." The headline reads **● Low** and the strip collapses to **All clear for 3 days**. Then open **History**: 1 of 6 storms flagged. Wind storms are forecastable a day out; pop-up thunderstorms aren't (`docs/BACKTEST.md`: 34 months, 12 big-outage days). That's why the after-the-storm receipt matters: when you can't see it coming, you can still document it.
 
 ## 4. Today, live
 Shows the live NWS forecast for downtown. On a calm day, expect **All clear for 3 days** with a collapsed strip, which is the "calm until it matters" design. If the Weather Service is slow, the app falls back to the Worker proxy.
 
 ## 5. Power out on stage
-1. Open **My power is out** and arm **Outage watch** (Chrome on a plugged-in laptop).
+1. Expand **My power is out** and turn on **Outage watch** (Chrome on a plugged-in laptop).
 2. Unplug the laptop: "Power out for 0:00:05" starts ticking.
 3. Plug back in: **Was this a power outage?** → **Yes**.
-4. In **After the storm**, the receipt shows the date, start, end and duration, with Print and CSV.
-5. **Check my credit** returns a verdict from today's MPSC/DTE rules (pulled by Tavily) with sources and a drafted inquiry. This needs the Anthropic key set; without it the card says AI is offline.
-Backup if the Battery API is unavailable: use **My power just went out** / **My power is back**, or **Load a sample receipt** (replay only).
+4. Under **After the storm → Your outage receipts**, the receipt shows the date, start, end and duration, with Print and CSV.
+5. **Check my credit** returns a verdict from today's MPSC/DTE rules (pulled by Tavily) with sources and a drafted inquiry. This needs the Anthropic key set; without it the card says "AI plans are offline right now."
+Backup if the Battery API is unavailable: use **My power just went out**, then **My power is back** (it appears once an outage starts), or **Load a sample receipt** (replay only).
 
 ## 6. Spanish-speaking family, no car (Southwest Detroit, 48209)
-Toggle **Kids or older adults at home** and **No car**, then **Make my plan** → **ES**. The plan comes back in Spanish, timed to the countdown. Help nearby sorts by distance. Needs the Anthropic key.
+Toggle **Kids or older adults at home** and **No car**, then **Make my plan** → **Español**. The plan comes back in Spanish, timed to the countdown. Help nearby sorts by distance. Needs the Anthropic key.
 
 ## 7. Block club captain
-On the map, scrub the 72-hour slider to the High block, switch to **Help needed** (HHS emPOWER: Medicare beneficiaries using electricity-dependent equipment), then open **List** for the ranked ZIPs. Click a ZIP → **Open in My address**.
+On the map, scrub the 72-hour slider to the High block, switch to **Help needed** (HHS emPOWER: Medicare beneficiaries using electricity-dependent equipment), then open **List view** for the ranked ZIPs. Click a ZIP in the table → **Open in My address**.
 
 ## 8. How Tavily is used
 Open `/tavily.html`. Walk the flow diagram, then scroll to the live panels showing today's real Tavily results, the credit-rules extract and today's credit use against the 250/day cap.
