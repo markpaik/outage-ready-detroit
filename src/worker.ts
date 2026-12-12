@@ -11,7 +11,11 @@ const today = () => new Date().toISOString().slice(0, 10);
 const UA = (env: Env) => `OutageReadyDetroit (${env.CONTACT})`;
 
 // ---------- Claude (§8.1) ----------
-const stripFence = (s: string) => s.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+const stripFence = (s: string) => {
+  const t = s.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  return a >= 0 && b > a ? t.slice(a, b + 1) : t; // tolerate prose around the JSON object
+};
 
 async function claudeRaw(env: Env, model: string, system: string, user: string, max_tokens: number): Promise<string> {
   if (!env.ANTHROPIC_API_KEY) throw missing("ANTHROPIC_API_KEY");
@@ -22,7 +26,7 @@ async function claudeRaw(env: Env, model: string, system: string, user: string, 
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST", signal: ac.signal,
         headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model, max_tokens, system, messages: [{ role: "user", content: user }] }),
+        body: JSON.stringify({ model, max_tokens: Math.max(max_tokens, 4000), system, messages: [{ role: "user", content: user }], thinking: { type: "disabled" }, output_config: { effort: "low" } }),
       });
       if ((r.status === 429 || r.status >= 500) && attempt === 0) { await new Promise((res) => setTimeout(res, 1500)); continue; }
       if (!r.ok) throw new HttpErr(502, "claude_error", `Claude API returned ${r.status}.`);
@@ -128,7 +132,7 @@ async function plan(req: Request, env: Env): Promise<Response> {
   const hash = await sha256(JSON.stringify(sortKeys(body)));
   const hit = await env.KV.get(`plan:${hash}`);
   if (hit) return new Response(hit, { headers: { "content-type": "application/json", "x-cache": "hit", "x-plan-hash": hash } });
-  const out = await claudeJSON(env, env.MODEL, PLAN, JSON.stringify(body), 900);
+  const out = await claudeJSON(env, env.MODEL, PLAN, JSON.stringify(body), 1400);
   const text = JSON.stringify(out);
   try { await env.KV.put(`plan:${hash}`, text, { expirationTtl: 21600 }); } catch { /* KV write limit: still return the plan */ }
   return new Response(text, { headers: { "content-type": "application/json", "x-cache": "miss", "x-plan-hash": hash } });
