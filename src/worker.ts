@@ -192,7 +192,7 @@ async function refreshPulse(env: Env): Promise<any> {
     note = `unstructured (${e?.code || "error"})`;
     const rel = /outage|power|storm|flood|closur|road|cooling|warming|center|resilien|DTE|weather|wind|shelter/i;
     const local = /Detroit|DTE|Wayne County|Michigan|metro Detroit/i;
-    const keep = (arr: any[]) => arr.filter((r: any) => rel.test(`${r.title} ${r.content}`) && local.test(`${r.title} ${r.content}`) && !/facebook|instagram|x\.com|twitter|tiktok|reddit/i.test(r.url));
+    const keep = (arr: any[]) => arr.filter((r: any) => rel.test(`${r.title} ${r.content}`) && (local.test(String(r.title)) || /dteenergy\.com|detroitmi\.gov/i.test(String(r.url))) && !/facebook|instagram|x\.com|twitter|tiktok|reddit/i.test(r.url));
     raw.a = keep(raw.a); raw.b = keep(raw.b); raw.c = keep(raw.c);
     out = {
       help_sites: [], // headlines are not places; only Claude-structured results carry real sites
