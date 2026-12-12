@@ -27,7 +27,8 @@ async function claudeRaw(env: Env, model: string, system: string, user: string, 
       if ((r.status === 429 || r.status >= 500) && attempt === 0) { await new Promise((res) => setTimeout(res, 1500)); continue; }
       if (!r.ok) throw new HttpErr(502, "claude_error", `Claude API returned ${r.status}.`);
       const d: any = await r.json();
-      return String(d?.content?.[0]?.text ?? "");
+      const blk = (d?.content ?? []).find((c: any) => c?.type === "text");
+      return String(blk?.text ?? "");
     } catch (e) {
       if (e instanceof HttpErr) throw e;
       if (attempt === 0) { await new Promise((res) => setTimeout(res, 1500)); continue; }
