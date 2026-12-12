@@ -1,5 +1,6 @@
 import * as Score from "/lib/score.js";
 import { getForecast, loadReplay } from "/lib/nws.js";
+import { miniMap } from "/lib/minimap.js";
 import { api, isOffline, getJSON } from "/lib/api.js";
 import * as R from "/lib/receipt.js";
 import { setState } from "/app.js";
@@ -27,12 +28,12 @@ export async function render(el, st) {
     h("button", { class: "btn primary", type: "submit" }, "Check"),
     h("button", { class: "btn ghost", type: "button", onclick: locate }, "Locate"));
   const msg = h("p", { class: "muted", id: "amsg", "aria-live": "polite" }, st.zip ? "Showing ZIP " + st.zip : "");
-  const names = ["alerts", "head", "strip", "flood", "heat", "plan", "help", "updates", "power", "after", "area"];
-  const order = { alerts: 1, head: 2, strip: 3, flood: 4, heat: 5, plan: 6, help: 8, updates: 9, power: 7, after: 10, area: 11 };
+  const names = ["mini", "alerts", "head", "strip", "flood", "heat", "plan", "help", "updates", "power", "after", "area"];
+  const order = { mini: 0, alerts: 1, head: 2, strip: 3, flood: 4, heat: 5, plan: 6, help: 8, updates: 9, power: 7, after: 10, area: 11 };
   cards = {}; for (const n of names) { cards[n] = h("div", { style: `order:${order[n]}`, hidden: ["alerts", "flood", "heat", "updates"].includes(n) }); }
   el.append(form, msg, h("div", { class: "cards" },
     h("div", { class: "col" }, cards.head, cards.strip, cards.plan, cards.power, cards.after),
-    h("div", { class: "col" }, cards.alerts, cards.flood, cards.heat, cards.help, cards.updates, cards.area)));
+    h("div", { class: "col" }, cards.mini, cards.alerts, cards.flood, cards.heat, cards.help, cards.updates, cards.area)));
   C = { st, msg };
   form.addEventListener("submit", async e => {
     e.preventDefault(); const q = form.q.value.trim(); if (!q) { msg.textContent = "Enter a street address or ZIP."; return; }
@@ -41,6 +42,7 @@ export async function render(el, st) {
       let loc;
       if (/^\d{5}$/.test(q)) { const z = zips.find(x => x.zip === q); if (!z) throw new Error("That ZIP isn't in our Detroit data yet. Try a street address."); loc = { lat: z.lat, lon: z.lon, zip: z.zip }; }
       else loc = await api("/api/geocode?q=" + encodeURIComponent(q), { timeout: 15000 });
+      if (loc.matched) { const parts = String(loc.matched).split(",").map(x => x.trim()); const city = parts.length >= 3 ? parts[parts.length - 3] : ""; if (city) setCity(city.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase())); }
       msg.textContent = "Showing " + (loc.matched ? String(loc.matched).toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/, Mi, /, ", MI ").replace(/, Mi\b/, ", MI") : (loc.zip || q));
       setState({ lat: loc.lat, lon: loc.lon, zip: loc.zip || null }, true); C.st = st; load(++tok); buildHelp();
     } catch (err) { msg.textContent = err.message; ++tok; cards.strip.replaceChildren(); cards.plan.replaceChildren(); cards.head.replaceChildren(); }
@@ -75,7 +77,7 @@ async function load(my) {
     }
     if (my !== tok) return;
     C.now = now; C.updated = updated; C.prep = C.result.worst.tier > 0 ? Score.prepWindow(C.result, now) : null;
-    paintRisk(); buildPlan(); paintArea();
+    paintRisk(); buildPlan(); paintArea(); paintMini();
   } catch (e) {
     if (my !== tok) return;
     hc.replaceChildren(card("", null, errBox("Couldn't reach the Weather Service. " + e.message, () => load(++tok))));
@@ -322,3 +324,19 @@ function paintArea() {
     r != null && h("p", null, `Electricity-dependent residents (emPOWER): ${(r <= 1 ? r * 100 : r).toFixed(1)}% of Medicare beneficiaries.`),
     h("p", null, h("a", { href: "#/history" }, "See past storms"))));
 }
+
+function paintMini() {
+  const st = C.st; if (!cards.mini || st.lat == null) return;
+  const tier = C.result && C.result.worst ? C.result.worst.tier : 0;
+  const box = h("div", { class: "mm", role: "img", "aria-label": `Map of ZIP ${st.zip || ""} with nearby help sites` });
+  cards.mini.replaceChildren(h("section", { class: "card mini" }, box, h("p", { class: "small" }, `Your ZIP ${st.zip || ""} shaded by risk · dots are help sites`)));
+  miniMap(box, { lat: st.lat, lon: st.lon, zip: st.zip, tier }).catch(() => cards.mini.replaceChildren());
+}
+// Brand follows the city you look up ("Outage Ready <City>").
+export function setCity(city) {
+  const c = (city || "Detroit").trim(); const el = document.querySelector(".lg-d");
+  if (el) el.textContent = " " + c;
+  const a = document.querySelector("a.logo"); if (a) a.setAttribute("aria-label", "Outage Ready " + c);
+  try { localStorage.setItem("city", c); } catch {}
+}
+try { const c = localStorage.getItem("city"); if (c) queueMicrotask(() => setCity(c)); } catch {}

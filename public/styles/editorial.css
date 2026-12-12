@@ -109,3 +109,10 @@ h3,.card h3,.card strong,.card b,.card li b,.card li strong{font-family:var(--se
 .sim-banner{position:sticky;top:0;z-index:60;background:var(--rk-3);color:var(--on-rk-3);font-family:var(--ui);font-size:13px;line-height:1.4;padding:10px 20px;text-align:center}
 .sim-banner strong{font-weight:600;letter-spacing:.02em}
 .card p.nowl{display:none}
+.card.mini{padding-top:0!important;border-top:1px solid var(--text)!important}
+.mm{height:260px;margin:0 0 10px;border-radius:2px;overflow:hidden;background:var(--surface-2)}
+.mm-you{width:16px;height:16px;border-radius:50%;background:var(--rk-2);box-shadow:0 0 0 3px var(--bg),0 0 0 9px color-mix(in srgb,var(--rk-2) 25%,transparent)}
+@media(max-width:767px){.mm{height:220px}}
+.logo{font-size:27px!important;gap:10px!important}
+.logo svg{width:30px;height:30px}
+@media(max-width:767px){.logo{font-size:23px!important}.logo svg{width:26px;height:26px}}
