@@ -64,7 +64,7 @@ async function load(my) {
   const st = C.st;
   const hc = cards.head; hc.replaceChildren(card("", null, skeleton(4)));
   cards.strip.replaceChildren(); cards.plan.replaceChildren();
-  if (!st.replayDate && st.lat == null) { hc.replaceChildren(card("", "Welcome", h("p", { class: "muted" }, "Before: a countdown. During: your phone is your meter. After: your receipt."), h("p", null, "Type a Detroit address or ZIP above to see your 3-day outage outlook."), h("p", { class: "muted" }, "Or ", h("button", { type: "button", class: "link", onclick: () => setState({ replayDate: "2026-03-13" }, true) }, "tap Replay"), " to see how the app would have looked before a past storm."))); paintArea(); return; }
+  if (!st.replayDate && st.lat == null) { hc.replaceChildren(card("", "Welcome", h("p", { class: "muted" }, "Before: a countdown. During: your phone is your meter. After: your receipt."), h("p", null, "Type a Detroit address or ZIP above to see your 3-day outage outlook."), h("p", { class: "muted" }, "Or ", h("button", { type: "button", class: "link", onclick: () => setState({ replayDate: "2026-03-13" }) }, "tap Replay"), " to see how the app would have looked before a past storm."))); paintArea(); return; }
   try {
     let hours, alerts, now, updated = null;
     if (st.replayDate) { const rep = await loadReplay(st.replayDate); hours = rep.hours; alerts = rep.alerts || []; C.lead = rep.lead; C.result = Score.scoreHours(hours, alerts, now = new Date(hours[0].time)); }
