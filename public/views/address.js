@@ -227,7 +227,7 @@ function buildPower() {
     dyn.replaceChildren(...kids.filter(Boolean));
   }
   paint();
-  cards.power.replaceChildren(h("section", { class: "card" }, h("details", { class: "fold", open: !!R.pending() }, h("summary", null, "My power is out", h("span", { class: "small", style: "float:right", "aria-hidden": "true" }, "Tap to open ▾")), body)));
+  cards.power.replaceChildren(h("section", { class: "card" }, h("details", { class: "fold", open: !!R.pending() }, h("summary", null, "My power is out"), body)));
   C.paintPower = paint;
 }
 
