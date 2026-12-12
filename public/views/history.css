@@ -25,3 +25,4 @@
 .hist .wlabel{font-size:var(--fs-12,.75rem);color:var(--text-2);font-weight:600}
 .hist .chips{display:flex;gap:var(--s-2,8px);flex-wrap:wrap;align-items:center;margin-bottom:var(--s-2,8px)}
 .hist a.chip{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--r-pill,999px);text-decoration:none}
+.what .wlist{margin:.5rem 0;padding-left:1.1rem}.what .wlist li{margin:.25rem 0}

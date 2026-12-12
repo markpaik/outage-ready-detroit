@@ -68,15 +68,15 @@ export async function render(el, state) {
   } catch { /* no extra content */ }
   const dom = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return null; } };
   const tidy = (t) => (/[.!?…]$/.test(t.trim()) ? t.trim() : t.slice(0, Math.max(t.lastIndexOf(". ") + 1, 0) || undefined).trim() + (t.lastIndexOf(". ") > 100 ? "" : "…"));
+  // Show real headlines + links from Tavily search, not generated summary text (answers had date errors).
   const whatHappened = (n) => {
-    if (!n || typeof n.answer !== "string" || !n.answer) return null;
-    const links = (n.sources || []).filter((x) => /^https?:/.test(x.url) && dom(x.url)).map((x) =>
-      h("a", { class: "chip", href: x.url, target: "_blank", rel: "noopener", title: x.title || "" }, dom(x.url)));
+    const src = ((n && n.sources) || []).filter((x) => /^https?:/.test(x.url) && dom(x.url) && x.title);
+    if (!src.length) return null;
     return h("details", { class: "what" },
-      h("summary", {}, "What happened"),
-      h("p", { class: "wlabel" }, "Summary by Tavily from local news (search result, not verified by us)"),
-      h("p", { class: "wtext" }, tidy(n.answer)),
-      links.length ? h("div", { class: "chips" }, h("span", { class: "muted" }, "Sources: "), links) : null,
+      h("summary", {}, "News coverage"),
+      h("p", { class: "wlabel" }, "Local news found by Tavily search. Headlines link to the original articles."),
+      h("ul", { class: "wlist" }, src.map((x) => h("li", {},
+        h("a", { href: x.url, target: "_blank", rel: "noopener" }, x.title), " ", h("span", { class: "muted" }, dom(x.url))))),
       n.retrieved_at ? h("p", { class: "muted wret" }, `retrieved ${fmtDate(String(n.retrieved_at).slice(0, 10))}`) : null);
   };
 
@@ -95,6 +95,7 @@ export async function render(el, state) {
       h("td", {}, a.ok ? h("div", { class: "acts" },
         h("button", { class: "p", type: "button", "aria-label": `Replay ${fmtDate(s.date)} in My address`, onclick: () => go(s.date, "#/address") }, "Replay in My address"),
         h("button", { type: "button", "aria-label": `Show ${fmtDate(s.date)} on map`, onclick: () => go(s.date, "#/map") }, "Show on map")) : ""));
+    return wh ? [main, h("tr", { class: "note" }, h("td", { colspan: "8" }, wh))] : [main];
   }));
   const table = h("table", {},
     h("caption", { style: "position:absolute;left:-9999px" }, "Past storms and what the app would have shown"),
