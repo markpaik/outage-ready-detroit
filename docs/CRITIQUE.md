@@ -37,7 +37,7 @@ Sources: code review, 14-agent persona battery, Fable design review, Sonnet regr
 | 22 | Printed receipt said "ZIP —" and spilled to a blank second page. | Fixed (ZIP); print layout pinned to one page. |
 | 23 | Focus drops to the page body after a view re-renders (screen-reader users lose their place). | Open. |
 | 24 | Map tiles are light under the dark theme. | Open: needs a dark map style. |
-| 25 | On Help needed / Help sites layers, ZIP fills keep the stale risk color. | Open. |
+| 25 | On the Help sites layer, ZIP fills kept the stale risk color (an invalid map expression). | Fixed: neutral base, dots carry the layer, legend has a dot key. |
 | 26 | In replay on phones the Live/Replay switch is hidden; "Exit replay" in the ribbon is the only way out. | Open (intentional for space; consider an icon). |
 
 ## Privacy and safety

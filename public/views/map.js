@@ -188,8 +188,11 @@ export async function render(el, state) {
     const pc = [1, 2, 3, 4, 5].map((i) => css(`--plum-${i}`, "#9B78D1"));
     const base = S.layer === "need"
       ? ["match", ["get", "need"], 0, pc[0], 1, pc[1], 2, pc[2], 3, pc[3], 4, pc[4], "#7C889E"]
+      : S.layer === "sites" ? css("--text-3", "#888")
       : ["match", ["get", "tier"], 0, tc[0], 1, tc[1], 2, tc[2], 3, tc[3], "#7C889E"];
-    const op = ["case", ["==", ["get", "sel"], 1], 0.85, S.layer === "sites" ? 0.12 : ["==", ["get", "tier"], -1], 0.2, 0.55];
+    const op = S.layer === "sites"
+      ? ["case", ["==", ["get", "sel"], 1], 0.25, 0.04] // sites: neutral base so the dots carry the layer
+      : ["case", ["==", ["get", "sel"], 1], 0.85, ["==", ["get", "tier"], -1], 0.2, 0.55];
     const opNeed = ["case", ["==", ["get", "sel"], 1], 0.85, ["==", ["get", "need"], -1], 0.2, 0.6];
     const o = S.layer === "need" ? opNeed : op;
     map.setPaintProperty("z-fill", "fill-color", base);
@@ -302,7 +305,7 @@ export async function render(el, state) {
         h("div", { class: "row" }, h("span", {}, `Light to dark: ${fmtRate(mn)} to ${fmtRate(mx)}`)),
         h("div", { class: "row" }, h("a", { href: "https://empowerprogram.hhs.gov/", target: "_blank", rel: "noopener" }, "About emPOWER data (opens in a new tab)")));
     } else if (S.layer === "sites") {
-      lg.push(h("summary", {}, "Help sites"), h("div", { class: "row" }, h("span", {}, "Seed list and live updates. Call first to confirm hours.")));
+      lg.push(h("summary", {}, "Help sites"), h("div", { class: "row" }, h("span", { "aria-hidden": "true", style: "display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--text);box-shadow:0 0 0 2px var(--bg);margin-right:8px" }), h("span", {}, "Warming, cooling and charging places. Tap a dot for details; call first to confirm hours.")));
     } else {
       lg.push(h("summary", {}, "Risk for this time block"), h("div", { class: "row" }, [0, 1, 2, 3].map((i) =>
         h("span", {}, h("span", { style: `color:${css(`--tier-${i}`, DEF[i])}`, "aria-hidden": "true" }, tierGlyph(i)), ` ${tierName(i)}`))));
