@@ -183,6 +183,10 @@ async function refreshPulse(env: Env): Promise<any> {
   let out: any;
   let note: string | undefined;
   if (!raw.a.length && !raw.b.length && !raw.c.length) {
+    if (errs.length && errs.every((e: any) => e === "budget")) {
+      const prev = await env.KV.get("pulse:latest");
+      if (prev) { const v = JSON.parse(prev); if (!v.budget_skipped) await env.KV.put("pulse:latest", JSON.stringify({ ...v, budget_skipped: true })); }
+    }
     return { stored: false, errors: errs };
   }
   try {

@@ -27,7 +27,7 @@ function item(it) {
 }
 function group(title, arr) {
   return el("div", null, el("h4", null, `${title} (${arr.length})`),
-    arr.length ? el("ul", null, arr.slice(0, 6).map(item)) : el("p", { class: "empty" }, "None right now: only items that pass the Detroit and last-48-hours filters are kept."));
+    arr.length ? el("ul", null, arr.slice(0, 6).map(item)) : el("p", { class: "empty" }, "None right now: only recent, Detroit-related items from the listed sources are kept."));
 }
 async function pulse() {
   const box = $("#live-pulse");
