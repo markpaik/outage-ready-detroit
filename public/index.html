@@ -6,11 +6,13 @@
 <meta name="description" content="Before: a countdown. During: your phone is your meter. After: your receipt.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/styles/tokens.css"><link rel="stylesheet" href="/styles/app.css">
 <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>.lg-d{font-weight:400;color:var(--text-2)}@media(max-width:599px){.lg-d{display:none}}</style>
 </head>
 <body>
 <a class="skip" href="#view">Skip to content</a>
 <header class="topbar">
-  <a class="logo" href="#/address">Outage Ready</a>
+  <a class="logo" href="#/address" aria-label="Outage Ready Detroit" style="display:inline-flex;align-items:center;gap:8px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="currentColor" d="M21 12A9 9 0 1 1 14.33 3.31"/><path style="stroke:var(--brand)" d="M8 11.5L11.5 15L21.5 4.5"/></svg><span>Outage Ready<span class="lg-d"> Detroit</span></span></a>
   <nav class="nav top-nav" aria-label="Views"><a href="#/address" data-r="address">My address</a><a href="#/map" data-r="map">Map</a><a href="#/history" data-r="history">History</a></nav>
   <div class="tools"><div class="seg" id="mode" role="group" aria-label="Data mode"><button type="button" data-m="live">Live</button><button type="button" data-m="replay">Replay</button></div>
   <select id="storms" aria-label="Replay storm" hidden></select>
