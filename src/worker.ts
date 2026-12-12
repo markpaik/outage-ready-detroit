@@ -174,7 +174,7 @@ async function refreshPulse(env: Env): Promise<any> {
   const [a, b, c] = [
     await tSearch(env, "warming centers cooling centers resilience centers open in Detroit today", { include_domains: ["detroitmi.gov", "michigan.gov"] }),
     await tSearch(env, "DTE outage restoration update Detroit", { topic: "news", time_range: "day", include_domains: news }),
-    await tSearch(env, "Detroit storm road closures flooding", { topic: "news", time_range: "day" }),
+    await tSearch(env, "Detroit storm road closures flooding", { topic: "news", time_range: "day", include_domains: ["detroitmi.gov", "michigan.gov", ...news.slice(1)] }),
   ];
   const retrieved_at = new Date().toISOString();
   const errs = [a, b, c].filter((x) => x?.error || x?.skipped).map((x) => x.error || x.skipped);
@@ -190,6 +190,9 @@ async function refreshPulse(env: Env): Promise<any> {
   } catch (e: any) {
     // Fallback: no structuring; keep raw titles with sources.
     note = `unstructured (${e?.code || "error"})`;
+    const rel = /outage|power|storm|flood|closur|road|cooling|warming|center|resilien|DTE|weather|wind|shelter/i;
+    const keep = (arr: any[]) => arr.filter((r: any) => rel.test(`${r.title} ${r.content}`) && !/facebook|instagram|x\.com|twitter|tiktok|reddit/i.test(r.url));
+    raw.a = keep(raw.a); raw.b = keep(raw.b); raw.c = keep(raw.c);
     out = {
       help_sites: raw.a.map((r: any) => ({ name: r.title, address: "", hours: "", source_url: r.url })),
       updates: raw.b.map((r: any) => ({ text: r.title, source_url: r.url, published: r.published })),
