@@ -46,3 +46,8 @@ a.chip{color:var(--brand)}
 @media(min-width:720px){.grid.two{grid-template-columns:1fr 1fr}}
 footer{max-width:900px;margin:0 auto;padding:var(--s-6) var(--s-4) var(--s-10);color:var(--text-2);font-size:var(--fs-12);border-top:1px solid var(--border)}
 ul.plain{padding-left:var(--s-5)}
+.tbl{overflow-x:auto;margin:var(--s-3) 0}
+.tbl table{border-collapse:collapse;width:100%;font-size:var(--fs-14)}
+.tbl caption{text-align:left;padding-bottom:var(--s-2)}
+.tbl th,.tbl td{border:1px solid var(--border);padding:var(--s-2) var(--s-3);text-align:left}
+.tbl thead th{background:var(--surface-2)}

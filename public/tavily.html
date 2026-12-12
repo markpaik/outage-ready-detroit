@@ -87,6 +87,39 @@
   </ul>
   <section class="card live" aria-labelledby="bh"><h3 id="bh">Live: today's credits</h3><div id="live-budget" aria-live="polite"><p class="empty">Loading…</p></div></section>
 
+  <h2 id="risk">How the risk prediction works</h2>
+  <p>The risk tier is plain rules in <code>public/lib/score.js</code>, run in your browser. It is not a trained model, and Claude does not set it. The thresholds are version-0 guesses, not calibrated values.</p>
+  <h3>Inputs</h3>
+  <p>The National Weather Service hourly forecast for the grid cell that covers your ZIP (gusts, precipitation, snow, ice, thunder probability), and the NWS alerts active at that point. Replay weather for past storms comes from Open-Meteo Previous Runs (the forecast as it stood one day ahead). On the simulation site, the real March 13, 2026 replay is time-shifted so the storm arrives about 30 hours from now, with a labeled simulated alert.</p>
+  <h3>Scoring</h3>
+  <p>The next 72 hours are cut into 12 blocks of 6 hours, starting at midnight, 6 AM, noon or 6 PM Detroit time. Each block gets a tier from 0 to 3 (Low, Elevated, High, Severe). The tier is the highest of the gust, ice and snow tiers, then thunder and alerts adjust it.</p>
+  <div class="tbl"><table>
+    <caption class="small">Thresholds in each 6-hour block (<code>CONFIG</code>)</caption>
+    <thead><tr><th scope="col">Driver</th><th scope="col">Elevated</th><th scope="col">High</th><th scope="col">Severe</th></tr></thead>
+    <tbody>
+    <tr><th scope="row">Peak gust</th><td>40 mph</td><td>50 mph</td><td>60 mph</td></tr>
+    <tr><th scope="row">Ice, total</th><td>0.10 in</td><td>0.25 in</td><td>0.50 in</td></tr>
+    <tr><th scope="row">Snow, total</th><td>6 in</td><td>10 in</td><td>none</td></tr>
+    </tbody></table></div>
+  <ul class="plain">
+    <li><strong>Thunder:</strong> if thunder probability is at least 40% and the gust is at least 35 mph, the tier goes up one step (never above Severe). Thunder alone does nothing.</li>
+    <li><strong>Alerts set a floor.</strong> A block overlapping an active alert cannot score below it. Tornado Warning and Extreme Wind Warning: Severe. Severe Thunderstorm Warning, High Wind Warning and Ice Storm Warning: High. Winter Storm Warning, Wind Advisory, Severe Thunderstorm Watch and Tornado Watch: Elevated.</li>
+    <li><strong>Drivers:</strong> the headline shows up to two reasons from the highest-scoring causes, such as "Gusts to 55 mph".</li>
+    <li><strong>Separate flags, not part of the tier:</strong> basement flooding (1 in of rain in any 24 hours is a watch, 2 in is high), heat index of 95 F or more, and wind chill of 10 F or less.</li>
+  </ul>
+  <h3>Countdown</h3>
+  <p>The "be ready by" deadline is the start of the first block rated High or worse. If no block reaches High, it is the first Elevated block. If everything is Low there is no countdown. The hours left are that start time minus now, never below zero. It is a planning cue, not a forecast of when power fails.</p>
+  <h3>What it does not use</h3>
+  <p>Past outage history, tree cover, power line age, grid or substation data, and any DTE feed. It has no live outage data at all. Claude never sets or changes the risk. It receives the tier, drivers and deadline and writes the household plan from them.</p>
+  <h3>How well it did in a backtest</h3>
+  <p>We checked the v0 tiers against 12 days since January 2024 when DTE had 50,000 or more customers out (MPSC list), using one-day-ahead forecasts at Detroit Metro Airport. The tiers flagged High or worse on <strong>1 of 12</strong>. That one hit was the March 13, 2026 wind storm. They also flagged High or worse on 6 other days, about 2 a year.</p>
+  <p>The miss that matters is <strong>July 23, 2026, with 492,000 customers out</strong>. Most big outages here come from convective thunderstorms, which are short and local. In the data their forecast gusts were under 25 mph, and nothing in the inputs (no CAPE, no storm outlook) sees them. Lowering the gust threshold enough to catch them would flag a third of all days. Treat a tier as "conditions that raise outage risk", not "an outage is predicted". The thunder bump and alert floors could not be tested, because the historical data has neither. Twelve events at one airport point is a small sample. <a href="https://github.com/markpaik/outage-ready-detroit/blob/main/docs/BACKTEST.md">Full backtest on GitHub</a>.</p>
+  <h3>Next steps</h3>
+  <ul class="plain">
+    <li>Add convective signals, such as SPC outlooks and CAPE, as a separate hint at first.</li>
+    <li>Calibrate thresholds per ZIP against outage records, with more events than 12.</li>
+  </ul>
+
   <h2 id="claude">Claude API: what it does here</h2>
   <p>Every Claude call uses <strong>Claude Haiku 5.5</strong> (<code>claude-haiku-5-5</code>), made from the Worker only, because the key is a Worker secret. Thinking is disabled at low effort, since the answers are short JSON. Each request shares one 35 second deadline, the JSON is parsed defensively, and a failed parse is retried once. The shared rule in every prompt: never invent numbers, places or rules, and use only what is in the input.</p>
   <div class="grid two">
