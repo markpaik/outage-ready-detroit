@@ -11,22 +11,37 @@ const today = () => new Date().toISOString().slice(0, 10);
 const UA = (env: Env) => `OutageReadyDetroit (${env.CONTACT})`;
 
 // ---------- Claude (§8.1) ----------
-const stripFence = (s: string) => {
+// Parse model output as JSON: whole (fence-stripped) text first, then each balanced {...} span in order.
+function parseModelJSON(s: string): any {
   const t = s.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
-  const a = t.indexOf("{"), b = t.lastIndexOf("}");
-  return a >= 0 && b > a ? t.slice(a, b + 1) : t; // tolerate prose around the JSON object
-};
+  try { return JSON.parse(t); } catch { /* scan below */ }
+  for (let a = t.indexOf("{"); a >= 0; a = t.indexOf("{", a + 1)) {
+    let depth = 0, inStr = false, esc = false;
+    for (let i = a; i < t.length; i++) {
+      const c = t[i];
+      if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true;
+      else if (c === "{") depth++;
+      else if (c === "}" && --depth === 0) { try { return JSON.parse(t.slice(a, i + 1)); } catch { break; } }
+    }
+  }
+  throw new Error("no JSON object");
+}
 
-async function claudeRaw(env: Env, model: string, system: string, user: string, max_tokens: number): Promise<string> {
+// One shared deadline for the whole chain, below the browser's 40 s timeout.
+async function claudeRaw(env: Env, model: string, system: string, user: string, max_tokens: number, deadline: number): Promise<string> {
   if (!env.ANTHROPIC_API_KEY) throw missing("ANTHROPIC_API_KEY");
   for (let attempt = 0; attempt < 2; attempt++) {
+    const left = deadline - Date.now();
+    if (left < 3000) break;
     const ac = new AbortController();
-    const t = setTimeout(() => ac.abort(), 25000);
+    const t = setTimeout(() => ac.abort(), Math.min(25000, left));
     try {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST", signal: ac.signal,
         headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model, max_tokens: Math.max(max_tokens, 4000), system, messages: [{ role: "user", content: user }], thinking: { type: "disabled" }, output_config: { effort: "low" } }),
+        // Haiku 5.5 thinks by default and thinking tokens count against max_tokens; off at low effort for short JSON.
+        body: JSON.stringify({ model, max_tokens, system, messages: [{ role: "user", content: user }], thinking: { type: "disabled" }, output_config: { effort: "low" } }),
       });
       if ((r.status === 429 || r.status >= 500) && attempt === 0) { await new Promise((res) => setTimeout(res, 1500)); continue; }
       if (!r.ok) throw new HttpErr(502, "claude_error", `Claude API returned ${r.status}.`);
@@ -36,18 +51,18 @@ async function claudeRaw(env: Env, model: string, system: string, user: string, 
     } catch (e) {
       if (e instanceof HttpErr) throw e;
       if (attempt === 0) { await new Promise((res) => setTimeout(res, 1500)); continue; }
-      throw new HttpErr(504, "claude_timeout", "Claude API did not respond in time.");
     } finally { clearTimeout(t); }
   }
-  throw new HttpErr(502, "claude_error", "Claude API failed.");
+  throw new HttpErr(504, "claude_timeout", "Claude API did not respond in time.");
 }
 
-// Returns parsed JSON; retries once with "Return only valid JSON."
+// Returns parsed JSON; retries once with "Return only valid JSON." if time allows.
 async function claudeJSON(env: Env, model: string, system: string, user: string, max_tokens: number): Promise<any> {
-  let text = await claudeRaw(env, model, system, user, max_tokens);
-  try { return JSON.parse(stripFence(text)); } catch { /* retry */ }
-  text = await claudeRaw(env, model, system, user + "\n\nReturn only valid JSON.", max_tokens);
-  try { return JSON.parse(stripFence(text)); } catch { throw new HttpErr(502, "bad_json", "Claude returned something we could not read. Try again."); }
+  const deadline = Date.now() + 35000;
+  let text = await claudeRaw(env, model, system, user, max_tokens, deadline);
+  try { return parseModelJSON(text); } catch { /* retry */ }
+  text = await claudeRaw(env, model, system, user + "\n\nReturn only valid JSON.", max_tokens, deadline);
+  try { return parseModelJSON(text); } catch { throw new HttpErr(502, "bad_json", "Claude returned something we could not read. Try again."); }
 }
 
 // ---------- Tavily + budget (§8.2) ----------
@@ -132,7 +147,7 @@ async function plan(req: Request, env: Env): Promise<Response> {
   const hash = await sha256(JSON.stringify(sortKeys(body)));
   const hit = await env.KV.get(`plan:${hash}`);
   if (hit) return new Response(hit, { headers: { "content-type": "application/json", "x-cache": "hit", "x-plan-hash": hash } });
-  const out = await claudeJSON(env, env.MODEL, PLAN, JSON.stringify(body), 1400);
+  const out = await claudeJSON(env, env.MODEL, PLAN, JSON.stringify(body), 2500);
   const text = JSON.stringify(out);
   try { await env.KV.put(`plan:${hash}`, text, { expirationTtl: 21600 }); } catch { /* KV write limit: still return the plan */ }
   return new Response(text, { headers: { "content-type": "application/json", "x-cache": "miss", "x-plan-hash": hash } });
@@ -163,14 +178,14 @@ async function after(req: Request, env: Env): Promise<Response> {
   if (!env.ANTHROPIC_API_KEY) throw missing("ANTHROPIC_API_KEY");
   const body = await readBody(req);
   const rules = await getRules(env);
-  const out = await claudeJSON(env, env.MODEL, AFTER, JSON.stringify({ ...body, rules: rules ?? "RULES NOT LOADED", today: today() }), 1200);
+  const out = await claudeJSON(env, env.MODEL, AFTER, JSON.stringify({ ...body, rules: rules ?? "RULES NOT LOADED", today: today() }), 2500);
   return json(out);
 }
 async function receiptCheck(req: Request, env: Env): Promise<Response> {
   if (!env.ANTHROPIC_API_KEY) throw missing("ANTHROPIC_API_KEY");
   const body = await readBody(req);
   const rules = await getRules(env);
-  const out = await claudeJSON(env, env.MODEL, RECEIPT, JSON.stringify({ ...body, rules: rules ?? "RULES NOT LOADED", ag_form_url: rules?.ag_form_url ?? null, today: today() }), 1200);
+  const out = await claudeJSON(env, env.MODEL, RECEIPT, JSON.stringify({ ...body, rules: rules ?? "RULES NOT LOADED", ag_form_url: rules?.ag_form_url ?? null, today: today() }), 2500);
   return json(out);
 }
 
@@ -196,7 +211,7 @@ async function refreshPulse(env: Env): Promise<any> {
     return { stored: false, errors: errs };
   }
   try {
-    out = await claudeJSON(env, env.FAST_MODEL, PULSE, JSON.stringify({ today: today(), help_search: raw.a, utility_news: raw.b, closures_news: raw.c }), 1200);
+    out = await claudeJSON(env, env.FAST_MODEL, PULSE, JSON.stringify({ today: today(), help_search: raw.a, utility_news: raw.b, closures_news: raw.c }), 2500);
   } catch (e: any) {
     // Fallback: no structuring; keep raw titles with sources.
     note = `unstructured (${e?.code || "error"})`;
