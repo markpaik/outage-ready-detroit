@@ -67,11 +67,11 @@ async function load(my) {
   if (!st.replayDate && st.lat == null) { hc.replaceChildren(card("", "Welcome", h("p", { class: "muted" }, "Before: a countdown. During: your phone is your meter. After: your receipt."), h("p", null, "Type a Detroit address or ZIP above to see your 3-day outage outlook."), h("p", { class: "muted" }, "Or ", h("button", { type: "button", class: "link", onclick: () => setState({ replayDate: "2026-03-13" }) }, "tap Replay"), " to see how the app would have looked before a past storm."))); paintArea(); return; }
   try {
     let hours, alerts, now, updated = null;
-    if (st.replayDate) { const rep = await loadReplay(st.replayDate); hours = rep.hours; alerts = rep.alerts || []; C.lead = rep.lead; C.result = Score.scoreHours(hours, alerts, now = new Date(hours[0].time)); }
+    if (st.replayDate) { const rep = await loadReplay(st.replayDate); hours = rep.hours; alerts = rep.alerts || []; C.lead = rep.lead; C.hours = hours; C.result = Score.scoreHours(hours, alerts, now = new Date(hours[0].time)); }
     else {
       const z = (zips || []).find(x => x.zip === st.zip);
       const f = await getForecast({ lat: st.lat, lon: st.lon, gridUrl: z && z.grid_url }); updated = f.updated;
-      C.result = Score.scoreHours(f.hours, f.alerts, now = new Date());
+      C.hours = f.hours; C.result = Score.scoreHours(f.hours, f.alerts, now = new Date());
     }
     if (my !== tok) return;
     C.now = now; C.updated = updated; C.prep = C.result.worst.tier > 0 ? Score.prepWindow(C.result, now) : null;
@@ -137,7 +137,7 @@ function paintRisk() {
     strip.append(btn);
     days.append(h("span", null, i === 0 || dayKey(b.start) !== dayKey(r.blocks[i - 1].start) ? fmtDay(b.start) : ""));
   });
-  const sc = h("section", { class: "card" }, h("h2", null, "Next 72 hours"), !st.replayDate && h("p", { class: "nowl" }, "▼ now"), strip, days, pop);
+  const sc = h("section", { class: "card" }, h("h2", null, "Next 72 hours"), !st.replayDate && h("p", { class: "nowl" }, "▼ now"), traceNode(), strip, days, pop, h("p", { class: "small" }, "Line: hourly peak gust. Shading: gusts above the 40, 50 and 60 mph thresholds. Blocks also count ice, snow, thunder and alerts."));
   cards.strip.replaceChildren(calm ? h("section", { class: "card" }, h("details", null, h("summary", null, "All clear for 3 days"), h("div", { style: "margin-top:12px" }, strip, days, pop))) : sc);
   // flags
   const show = (k, node) => { cards[k].hidden = !node; node ? cards[k].replaceChildren(node) : cards[k].replaceChildren(); };
@@ -147,6 +147,39 @@ function paintRisk() {
   show("heat", (r.heat.flag || r.cold.flag) && card("", r.heat.flag ? "🌡 Heat danger if power goes out" : "❄ Cold danger if power goes out",
     h("p", null, r.heat.flag ? `Heat index up to ${Math.round(r.heat.max_f)}°F.` : `Wind chill down to ${Math.round(r.cold.min_f)}°F.`),
     h("p", { class: "muted" }, r.heat.flag ? "Plan a cool place to go and check on neighbors." : "Plan a warm place to go. Layer up and check on neighbors.")));
+}
+
+// ---- 72-hour trace
+function traceNode() {
+  if (!document.getElementById("trace-css")) document.head.append(h("link", { id: "trace-css", rel: "stylesheet", href: "/styles/trace.css" }));
+  const r = C.result, bl = r.blocks, t0 = Date.parse(bl[0].start), t1 = Date.parse(bl[11].end);
+  const hs = (C.hours || []).map(x => ({ t: Date.parse(x.time), g: x.gust_mph, w: x.wind_mph, p: +x.precip_in || 0, time: x.time })).filter(x => x.t >= t0 && x.t < t1 && x.g != null && !isNaN(x.g));
+  if (hs.length < 2) return null;
+  const W = Math.max(280, (cards.strip.clientWidth || 640) - 34), H = 174, T = 16, PH = 120, RT = T + PH + 10;
+  const mx = Math.max(...hs.map(x => x.g)), ymax = Math.max(70, Math.ceil(mx / 10) * 10);
+  const X = t => (t - t0) / (t1 - t0) * W, Y = v => T + PH * (1 - v / ymax), f = n => +n.toFixed(1);
+  const pk = hs.reduce((a, b) => b.g > a.g ? b : a), pkx = X(pk.t), pky = Y(pk.g);
+  const gp = hs.map(x => f(X(x.t)) + "," + f(Y(x.g))).join(" "), wp = hs.filter(x => x.w != null).map(x => f(X(x.t)) + "," + f(Y(x.w))).join(" ");
+  const area = `M${f(X(hs[0].t))},${f(Y(0))} L` + gp.replace(/ /g, " L") + ` L${f(X(hs[hs.length - 1].t))},${f(Y(0))} Z`;
+  const bands = [[40, 50, "--rk-1"], [50, 60, "--rk-2"], [60, ymax, "--rk-3"]];
+  const dayH = x => `${fmtDay(x)} ${fmtHour(x)}`;
+  let o = `<defs>${bands.map((b, i) => `<clipPath id="tb${i}"><rect x="0" y="${f(Y(b[1]))}" width="${W}" height="${f(Y(b[0]) - Y(b[1]))}"/></clipPath>`).join("")}</defs>`;
+  bands.forEach((b, i) => o += `<path d="${area}" clip-path="url(#tb${i})" style="fill:var(${b[2]})"/>`);
+  o += `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--border)" stroke-width="1"/>`;
+  hs.forEach((x, i) => { if (i && dayKey(x.time) !== dayKey(hs[i - 1].time)) o += `<line x1="${f(X(x.t))}" x2="${f(X(x.t))}" y1="${T}" y2="${Y(0)}" style="stroke:var(--border)" stroke-width="1"/>`; });
+  [[40, "40 mph ▲ Elevated"], [50, "50 ◆ High"], [60, "60 ■ Severe"]].forEach(([v, l]) => o += `<line x1="0" x2="${W}" y1="${f(Y(v))}" y2="${f(Y(v))}" style="stroke:var(--border-strong)" stroke-width="1"/><text class="halo" x="2" y="${f(Y(v) - 3)}" font-size="10.5" style="fill:var(--text-3)">${l}</text>`);
+  if (wp) o += `<polyline points="${wp}" fill="none" stroke-width="1" style="stroke:var(--text-3)"/>`;
+  o += `<polyline points="${gp}" fill="none" stroke-width="1.75" stroke-linejoin="round" style="stroke:var(--text)"/>`;
+  if (C.prep) {
+    const dx = X(Date.parse(C.prep.deadline));
+    if (dx >= 0 && dx <= W) o += `<line x1="${f(dx)}" x2="${f(dx)}" y1="${T}" y2="${Y(0)}" stroke-width="1.5" style="stroke:var(--brand)"/><text class="halo" x="${f(dx > 130 ? dx - 5 : dx + 5)}" y="${T + 10}" text-anchor="${dx > 130 ? "end" : "start"}" font-size="11" font-weight="600" style="fill:var(--brand)">Be ready by ${dayH(C.prep.deadline)}</text>`;
+  }
+  o += `<circle cx="${f(pkx)}" cy="${f(pky)}" r="3" style="fill:var(--text)"/><text class="halo" x="${f(pkx)}" y="${f(pky - 7)}" text-anchor="${pkx > W - 70 ? "end" : pkx < 70 ? "start" : "middle"}" font-size="12" font-weight="700" style="fill:var(--text)">peak ${Math.round(pk.g)} mph · ${dayH(pk.time)}</text>`;
+  const rain = hs.reduce((a, x) => a + x.p, 0), bw = Math.max(1, W / 72 - 1);
+  hs.forEach(x => { if (x.p > 0) { const bh = Math.min(1, x.p / 0.5) * 22; o += `<rect x="${f(X(x.t))}" y="${f(RT + 22 - bh)}" width="${f(bw)}" height="${f(bh)}" style="fill:var(--water)"/>`; } });
+  o += `<text x="2" y="${RT + 32}" font-size="10" style="fill:var(--text-3)">${rain > 0 ? "Rain " + rain.toFixed(1) + " in" : "No rain"}</text>`;
+  const aria = `Hourly peak gust for the next 72 hours. Peak ${Math.round(pk.g)} mph ${dayH(pk.time)}. Thresholds at 40, 50 and 60 mph.` + (C.prep ? ` Be ready by ${dayH(C.prep.deadline)}.` : "");
+  return h("div", { class: "trace", html: `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${aria}">${o}</svg>` });
 }
 
 // ---- plan
