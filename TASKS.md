@@ -1,8 +1,8 @@
 # TASKS (spec: CLAUDE.md §6)
 - [x] T0 Scaffold + public repo (deploy pending wrangler login)
-- [ ] T0b API smoke tests (Tavily, NWS, Census, Open-Meteo, Claude)
-- [ ] T1 Data prep (pilot: 3 ZIPs + July 23 replay, then all 29)
-- [ ] T2 Risk engine + tests
+- [x] T0b API smoke tests (Tavily, NWS, Census, Open-Meteo, Claude)
+- [x] T1 Data prep (pilot: 3 ZIPs + July 23 replay, then all 29)
+- [x] T2 Risk engine + tests
 - [ ] T3 View 1 core
 - [ ] T4 Claude plan
 - [ ] T5 Tavily pulse + Help nearby
