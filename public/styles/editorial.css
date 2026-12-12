@@ -108,3 +108,4 @@ h3,.card h3,.card strong,.card b,.card li b,.card li strong{font-family:var(--se
 .card .btn.link,.card button.link,.card a.btn,.card .linkbtn,.card button:not(.btn):not(.chip){font-size:var(--t-ui)!important;font-family:var(--ui)!important}
 .sim-banner{position:sticky;top:0;z-index:60;background:var(--rk-3);color:var(--on-rk-3);font-family:var(--ui);font-size:13px;line-height:1.4;padding:10px 20px;text-align:center}
 .sim-banner strong{font-weight:600;letter-spacing:.02em}
+.card p.nowl{display:none}
